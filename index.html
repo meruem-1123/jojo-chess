@@ -354,19 +354,12 @@ padding: 1px !important;
 }
 }
 
-/* Image pieces: preserve fixed 8 x 8 grid */
 .tile { container-type: size; }
-.tile .unit-box { position:absolute; inset: 12% 8%; padding:0 !important; border:0; background:transparent; overflow:visible; display:grid; place-items:center; }
-.unit-portrait { display:block; width: min(100%, 72cqh); aspect-ratio:1; object-fit:cover; border-radius:50%; border: 3px solid var(--piece-side); pointer-events:none; }
-.unit-box.WHITE { --piece-side:#438cff; }
-.unit-box.BLACK { --piece-side:#ff4949; }
-.unit-counter { position:absolute; right:0; bottom:0; background:#111318; color:white; border:1px solid #ddd; border-radius:50%; min-width:14px; padding:1px 3px; font-size:10px; text-align:center; }
-.tile-coord { position:absolute; top:1px; left:2px; z-index:1; pointer-events:none; }
-.tile .floor-badge { position:absolute; top:1px; right:1px; z-index:2; max-width:100%; pointer-events:none; }
-.tile .status-badge { position:absolute; bottom:1px; left:1px; right:1px; z-index:2; text-align:center; background:#563377; pointer-events:none; }
-.unit-fallback { background:#222; color:white; border:2px solid var(--piece-side); border-radius:50%; padding:4px; }
-@media(max-width:600px){ .unit-portrait { border-width:2px; } .unit-counter { font-size:8px; min-width:11px; padding:0 2px; } }
-
+.tile .unit-box { position:absolute; inset:12% 8%; background:transparent; border:0; padding:0; overflow:visible; }
+.unit-portrait { width: min(74cqw,74cqh); height: min(74cqw,74cqh); object-fit:cover; border-radius:50%; border:2px solid #438cff; }
+.unit-box.BLACK .unit-portrait { border-color:#ff4949; }
+.unit-counter { position:absolute; bottom:0; right:0; background:#151820; color:white; border-radius:5px; padding:1px 3px; font-size:10px; }
+.floor-badge,.status-badge,.tile-coord { position:relative; z-index:2; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -430,25 +423,25 @@ padding: 1px !important;
     const STAND_SPECS = {
       TW: { code: 'TW', name: '더 월드', canAttack: true, moves: '8방향 최대 3칸(포획 시 +1칸 성장)', note: '3칸 도달 해당 턴에 아군 WS 생존 시 선택에 따라 정강이뼈 전환(+1점 상대)' },
       GB: { code: 'GB', name: '그린 베이비', canAttack: false, moves: '상방 대각선·하방 직선 1칸(Y자)', note: '인접 1칸 외 원거리·특수 공격 면역 / 최전선 도달 시 C-M 교체 및 우주왕복선 설치' },
-      TH: { code: 'TH', name: '더 핸드', canAttack: true, moves: '상하좌우 1칸', note: '공간 삭제(상대 하방향 1칸 대시 / 아군 견인) 후 THC 전환 및 턴 종료' },
+      TH: { code: 'TH', name: '더 핸드', canAttack: true, moves: '상하좌우 1칸', note: '이동 전 또는 이동 후 공간 삭제(상대 하방향 1칸 대시 / 아군 견인) 후 THC 전환 및 턴 종료' },
       THC: { code: 'THC', name: '더 핸드 쿨다운', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 TH 복귀' },
       SC: { code: 'SC', name: '실버 체리엇', canAttack: false, moves: '상하좌우 최대 2칸 / 대기 시 대각선 1칸 기습 포획', note: '직선 이동 후 당일 대각선 기습 불가 / 최전선 도달 & 아군 GE 생존 시 CR 진화' },
       CR: { code: 'CR', name: '체리엇 레퀴엠', canAttack: false, moves: '8방향 1칸(양측 턴 공용 조작·이동 후 턴 종료)', note: '직접 포획 불가 / 피아식별 무관 가림막 반대 대칭 방향 포획 가능 / 파괴 시 화살 드롭' },
-      GE: { code: 'GE', name: '골드 익스피리언스', canAttack: true, moves: '상하좌우 1칸', note: '인접 8칸 빈 곳에 개구리 1개 설치 가능 / 화살 도달 시 GER 진화 가능' },
+      GE: { code: 'GE', name: '골드 익스피리언스', canAttack: true, moves: '8방향 1칸', note: '이동 전 또는 이동 후 인접 8칸 빈 곳에 개구리 1개 설치 가능 / 화살 도달 시 GER 진화 가능' },
       GER: { code: 'GER', name: '골드 익스피리언스 레퀴엠', canAttack: false, moves: '8방향 무제한', note: '진화 시 상대 +1점·개구리 소멸 / 완전 무적·밀치기/도약 차단·설치기물 무시' },
       SP: { code: 'SP', name: '스타 플래티나', canAttack: true, moves: '상하좌우 최대 2칸', note: '최전선 도달 시 SP TW 진화' },
       SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화)' },
-      KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 1칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 기본 이동 후 인접 빈 칸 폭탄 설치 / 최전선 BTD 진화 가능' },
-      BTD: { code: 'BTD', name: '바이츠 더 더스트', canAttack: true, moves: '대각선 4방향 1칸', note: '현재 칸 써드 밤 설치 / 시간 역행 루프 시 KQ 복귀 및 재진화 불가' },
+      KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 기본 이동 후 인접 빈 칸 폭탄 설치 / 최전선 BTD 진화 가능' },
+      BTD: { code: 'BTD', name: '바이츠 더 더스트', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '현재 칸 써드 밤 설치 / 시간 역행 루프 시 KQ 복귀 및 재진화 불가' },
       SF: { code: 'SF', name: '스티키 핑거즈', canAttack: true, moves: '대각선 4방향 1칸', note: '3칸 이내 빈 칸에 지퍼(도착) 설치 후 지퍼(출발) 전환' },
       ZIPPER_START: { code: 'ZIPPER_START', name: '지퍼(출발)', canAttack: false, moves: '이동 불가(절대 무적)', note: '다음 아군 턴 시작 시 지퍼(도착)로 강제 귀환·SF 복귀·턴 종료' },
-      KC: { code: 'KC', name: '킹 크림슨', canAttack: true, moves: '나이트 행마(직선1+대각선1)', note: '중간 아군 도약, 중간 상대 도약 포획 시 KCE 전환 및 턴 종료' },
+      KC: { code: 'KC', name: '킹 크림슨', canAttack: true, moves: '나이트 행마(직선1+대각선1)', note: '중간 아군 도약, 직선→대각선 또는 대각선→직선 중간 상대 도약 포획 시 KCE 전환 및 턴 종료' },
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
       CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 후 HCD 진화 가능' },
       HCD: { code: 'HCD', name: '힐링 크레이지 다이아몬드', canAttack: false, moves: '이동 불가(고정)', note: '상하 1칸 아군 보호·상대 폭탄 제거 / 턴 시작 시 CD 퇴화 가능(이후 재진화 불가)' },
       HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '기본 이동 후 대각선 2칸 내 상대 기물 지정 및 제한 방향 선택 → HDW 전환' },
       HDW: { code: 'HDW', name: '헤븐즈 도어 라이팅', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '다다음 아군 턴 시작 시 HD 복귀' },
-      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '상하좌우 1칸(십자)', note: '기본 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2 / 정강이뼈 밟을 시 GB 진화' },
+      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '기본 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2 / 정강이뼈 밟을 시 GB 진화' },
       P1: { code: 'P1', name: '피스톨즈 1', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P2: { code: 'P2', name: '피스톨즈 2', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P3: { code: 'P3', name: '피스톨즈 3', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
@@ -885,7 +878,8 @@ padding: 1px !important;
       switch (unit.code) {
         case 'TW':
         case 'ST':
-        case 'STU': {
+        case 'STU':
+        case 'GE': {
           const maxStep = unit.code === 'TW' ? unit.twRange : 1;
           const dirs = [
             [-1, 0], [1, 0], [0, -1], [0, 1],
@@ -954,7 +948,7 @@ padding: 1px !important;
           break;
         }
         case 'WS': {
-          const wsDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          const wsDirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1,-1],[-1,1],[1,-1],[1,1]];
           for (const [dr, dc] of wsDirs) {
             const nr = r + dr, nc = c + dc;
             if (!inBounds(nr, nc)) continue;
@@ -966,7 +960,6 @@ padding: 1px !important;
         case 'TH':
         case 'THC':
         case 'KCE':
-        case 'GE':
         case 'CM':
         case 'P1': case 'P2': case 'P3': case 'P5': case 'P6': case 'P7': {
           const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -1063,12 +1056,16 @@ padding: 1px !important;
           const dirs = (unit.code === 'KQ' && frontEnemy)
             ? [[-fwd, -1], [-fwd, 1]]
             : [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+          const maxStep = ['KQ','BTD'].includes(unit.code) ? 2 : 1;
           for (const [dr, dc] of dirs) {
-            const nr = r + dr, nc = c + dc;
-            if (!inBounds(nr, nc)) continue;
-            const t = state.board[nr][nc];
-            if (canEnterEmpty(t)) result.push({ r: nr, c: nc, type: 'move' });
-            else if (canTargetEnemy(t, spec.canAttack, true)) result.push({ r: nr, c: nc, type: 'capture' });
+            for (let step=1; step<=maxStep; step++) {
+              const nr=r+dr*step, nc=c+dc*step;
+              if (!inBounds(nr,nc)) break;
+              const t=state.board[nr][nc];
+              if (t.floor?.code === 'ZIPPER_DEST') break;
+              if (canEnterEmpty(t)) result.push({r:nr,c:nc,type:'move'});
+              else { if (canTargetEnemy(t,spec.canAttack,true)) result.push({r:nr,c:nc,type:'capture'}); break; }
+            }
           }
           break;
         }
@@ -1101,6 +1098,19 @@ padding: 1px !important;
               }
             }
           }
+          // Additional diagonal-first enemy jump captures.
+          for (const dr of [-1,1]) for (const dc of [-1,1]) {
+            const mr=r+dr, mc=c+dc;
+            if (!inBounds(mr,mc)) continue;
+            const mid=state.board[mr][mc];
+            if (!canTargetEnemy(mid,true,false)) continue;
+            for (const [er,ec] of [[dr,0],[0,dc]]) {
+              const fr=mr+er, fc=mc+ec;
+              if (!inBounds(fr,fc) || !canEnterEmpty(state.board[fr][fc])) continue;
+              result.push({r:fr,c:fc,type:'kc_jump_capture',midR:mr,midC:mc});
+            }
+          }
+          result.sort((a,b)=>Number(b.type==='kc_jump_capture')-Number(a.type==='kc_jump_capture'));
           break;
         }
       }
@@ -1580,10 +1590,37 @@ padding: 1px !important;
       return null;
     }
 
+    function getThTargets(u, mode) {
+      const t=findUnitTile(u.uid), targets=[];
+      if (!t) return targets;
+      const fwd=forwardDir(u.side);
+      if (mode==='TH_PULL') {
+        const rr=t.r+fwd;
+        if (!inBounds(rr,t.c) || state.board[rr][t.c].unit) return targets;
+      }
+      for (let step=1;step<=4;step++) {
+        const tr=t.r+fwd*step;
+        if (!inBounds(tr,t.c)) break;
+        const v=state.board[tr][t.c].unit;
+        if (!v) continue;
+        if (mode==='TH_PULL' && v.side===u.side && v.uid!==u.uid) targets.push({r:tr,c:t.c,mode,label:'아군 견인 대상'});
+        if (mode==='TH_DASH' && v.side!==u.side) {
+          const rr=tr+1;
+          if (inBounds(rr,t.c) && !state.board[rr][t.c].unit && state.board[rr][t.c].floor?.code!=='ZIPPER_DEST') targets.push({r:rr,c:t.c,mode,label:'상대 하방향 1칸 착지'});
+        }
+      }
+      return targets;
+    }
+
     function canUsePostMoveAbility(unit) {
       if (!unit || unit.side !== state.activeSide) return false;
       if (state.lastMovedUnitUid !== unit.uid) return false;
-      if (state.postAbilityUsedThisTurn) return false;
+      if (state.postAbilityUsedThisTurn || isUnitMovementLocked(unit) || !findUnitTile(unit.uid)) return false;
+      if (unit.code==='TH') return getThTargets(unit,'TH_DASH').length>0 || getThTargets(unit,'TH_PULL').length>0;
+      if (unit.code==='GE') {
+        const t=findUnitTile(unit.uid);
+        return state.board.flat().some(x=>Math.max(Math.abs(x.r-t.r),Math.abs(x.c-t.c))===1 && canPlaceFloorOnTile(x,'FROG',unit.side));
+      }
       if (unit.code === 'HD') {
         return getHdCandidateEnemies(unit).length > 0;
       }
@@ -1680,6 +1717,8 @@ padding: 1px !important;
       const u = t.unit;
 
       const isPostMoveAbility =
+        (mode === 'PLACE_FROG' && u.code === 'GE' && canUsePostMoveAbility(u)) ||
+        (['TH_DASH','TH_PULL'].includes(mode) && u.code === 'TH' && canUsePostMoveAbility(u)) ||
         (mode === 'HD_LOCK' && u.code === 'HD' && canUsePostMoveAbility(u)) ||
         (mode === 'PLACE_BOMB' && u.code === 'KQ' && canUsePostMoveAbility(u)) ||
         (mode === 'WR_OXY' && (u.code === 'WR' || u.code === 'HW') && canUsePostMoveAbility(u)) ||
@@ -1717,38 +1756,8 @@ padding: 1px !important;
             }
           }
         }
-      } else if (mode === 'TH_DASH') {
-        const fwd = forwardDir(u.side);
-        for (let step = 1; step <= 4; step++) {
-          const tr = t.r + fwd * step;
-          if (!inBounds(tr, t.c)) break;
-          const target = state.board[tr][t.c];
-          if (target.unit && target.unit.side !== u.side) {
-            const belowR = tr + 1;
-            if (inBounds(belowR, t.c) && !state.board[belowR][t.c].unit && (!state.board[belowR][t.c].floor || state.board[belowR][t.c].floor.code !== 'ZIPPER_DEST')) {
-              if (!state.specialTargets.some(st => st.r === belowR && st.c === t.c)) {
-                state.specialTargets.push({ r: belowR, c: t.c, mode, label: '상대 하방향 1칸 착지' });
-              }
-            }
-          }
-        }
-      } else if (mode === 'TH_PULL') {
-        const fwd = forwardDir(u.side);
-        const pullDestR = t.r + fwd;
-        if (!inBounds(pullDestR, t.c) || state.board[pullDestR][t.c].unit) {
-          addLog('TH 바로 앞 칸에 기물이 있어 견인할 수 없습니다.');
-          state.actionMode = null;
-          renderAll();
-          return;
-        }
-        for (let step = 1; step <= 4; step++) {
-          const tr = t.r + fwd * step;
-          if (!inBounds(tr, t.c)) break;
-          const ally = state.board[tr][t.c].unit;
-          if (ally && ally.side === u.side && ally.uid !== u.uid) {
-            state.specialTargets.push({ r: tr, c: t.c, mode, label: '아군 견인 대상' });
-          }
-        }
+      } else if (mode === 'TH_DASH' || mode === 'TH_PULL') {
+        state.specialTargets = getThTargets(u,mode);
       } else if (mode === 'HD_LOCK') {
         for (const cand of getHdCandidateEnemies(u)) {
           state.specialTargets.push({ r: cand.r, c: cand.c, mode, label: '제한 대상 기물' });
@@ -1820,6 +1829,7 @@ padding: 1px !important;
       if (match.mode === 'PLACE_FROG') {
         placeFloor(targetTile, 'FROG', actor.side);
         state.hasActedThisTurn = true;
+        state.postAbilityUsedThisTurn = true;
       } else if (match.mode === 'PLACE_BOMB') {
         placeFloor(targetTile, 'BOMB', actor.side);
         state.hasActedThisTurn = true;
@@ -2732,7 +2742,14 @@ padding: 1px !important;
       }
 
       if (state.selectedTile && !state.hasActedThisTurn) {
-        const match = state.legalMoves.find(m => m.r === r && m.c === c);
+        const matches = state.legalMoves.filter(m => m.r === r && m.c === c);
+        let match = matches[0];
+        if (matches.length > 1 && state.selectedTile.unit?.code === 'KC') {
+          const options = matches.map((m,i)=>`${i+1}. ${m.type==='kc_jump_capture' ? `포획 (${m.midR},${m.midC})` : '일반 이동'}`).join('\n');
+          const choice = window.prompt('KC 이동 경로 선택 (번호 입력)\n'+options,'1');
+          if (choice===null || !Number.isInteger(Number(choice)) || !matches[Number(choice)-1]) return;
+          match=matches[Number(choice)-1];
+        }
         if (match) {
           executeMove(state.selectedTile, match);
           return;
@@ -2803,26 +2820,14 @@ padding: 1px !important;
           if (tile.unit) {
             const uBox = document.createElement('div');
             uBox.className = `unit-box ${tile.unit.side}`;
-            const unit = tile.unit;
-            const label = formatUnitDisplayLabel(unit);
-            uBox.title = `${unit.name} (${label})`;
-            const img = document.createElement('img');
-            img.className = 'unit-portrait';
-            img.alt = label;
-            img.draggable = false;
-            img.onerror = () => {
-              uBox.textContent = label;
-              uBox.classList.add('unit-fallback');
-            };
-            img.src = `images/${unit.code}.png`;
-            uBox.appendChild(img);
-            const counter = unit.code === 'TW' ? unit.twRange : unit.code === 'MIH' ? getMihRemainingOwnTurns() : null;
-            if (counter !== null) {
-              const badge = document.createElement('span');
-              badge.className = 'unit-counter';
-              badge.textContent = counter;
-              uBox.appendChild(badge);
-            }
+            const portrait = document.createElement('img');
+            portrait.className = 'unit-portrait';
+            portrait.src = `images/${tile.unit.code}.png`;
+            portrait.alt = formatUnitDisplayLabel(tile.unit);
+            portrait.onerror = () => { uBox.textContent = formatUnitDisplayLabel(tile.unit); };
+            uBox.appendChild(portrait);
+            const count = tile.unit.code==='TW' ? tile.unit.twRange : tile.unit.code==='MIH' ? getMihRemainingOwnTurns() : null;
+            if (count!==null) { const badge=document.createElement('span'); badge.className='unit-counter'; badge.textContent=count; uBox.appendChild(badge); }
             el.appendChild(uBox);
 
             if (tile.unit.status) {
@@ -3037,6 +3042,13 @@ padding: 1px !important;
         buttons.push(`<button id="act-ws-disc" class="warn">디스크 추출(이동 후)</button>`);
       }
 
+      if (canUsePostMoveAbility(u)) {
+        if (u.code==='GE') buttons.push(`<button id="act-frog">개구리 설치(이동 후)</button>`);
+        if (u.code==='TH') {
+          if (getThTargets(u,'TH_DASH').length) buttons.push(`<button id="act-th-dash">공간 삭제 대시(이동 후)</button>`);
+          if (getThTargets(u,'TH_PULL').length) buttons.push(`<button id="act-th-pull">공간 삭제 견인(이동 후)</button>`);
+        }
+      }
       if (!state.hasActedThisTurn && u.side === state.activeSide && !isUnitMovementLocked(u)) {
         if (u.code === 'GE') buttons.push(`<button id="act-frog">개구리 설치</button>`);
         if (u.code === 'SF') buttons.push(`<button id="act-zip">지퍼(도착) 설치</button>`);

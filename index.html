@@ -431,17 +431,17 @@ padding: 1px !important;
       GER: { code: 'GER', name: '골드 익스피리언스 레퀴엠', canAttack: false, moves: '8방향 무제한', note: '진화 시 상대 +1점·개구리 소멸 / 완전 무적·밀치기/도약 차단·설치기물 무시' },
       SP: { code: 'SP', name: '스타 플래티나', canAttack: true, moves: '상하좌우 최대 2칸', note: '최전선 도달 시 SP TW 진화' },
       SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화)' },
-      KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 기본 이동 후 인접 빈 칸 폭탄 설치 / 최전선 BTD 진화 가능' },
+      KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 이동 전 또는 이동 후 인접 빈 칸 폭탄 설치(턴 종료) / 최전선 BTD 진화 가능' },
       BTD: { code: 'BTD', name: '바이츠 더 더스트', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '현재 칸 써드 밤 설치 / 시간 역행 루프 시 KQ 복귀 및 재진화 불가' },
       SF: { code: 'SF', name: '스티키 핑거즈', canAttack: true, moves: '대각선 4방향 1칸', note: '3칸 이내 빈 칸에 지퍼(도착) 설치 후 지퍼(출발) 전환' },
       ZIPPER_START: { code: 'ZIPPER_START', name: '지퍼(출발)', canAttack: false, moves: '이동 불가(절대 무적)', note: '다음 아군 턴 시작 시 지퍼(도착)로 강제 귀환·SF 복귀·턴 종료' },
       KC: { code: 'KC', name: '킹 크림슨', canAttack: true, moves: '나이트 행마(직선1+대각선1)', note: '중간 아군 도약, 직선→대각선 또는 대각선→직선 중간 상대 도약 포획 시 KCE 전환 및 턴 종료' },
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
-      CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 후 HCD 진화 가능' },
+      CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 전 또는 이동 후 HCD 진화 가능(턴 종료)' },
       HCD: { code: 'HCD', name: '힐링 크레이지 다이아몬드', canAttack: false, moves: '이동 불가(고정)', note: '상하 1칸 아군 보호·상대 폭탄 제거 / 턴 시작 시 CD 퇴화 가능(이후 재진화 불가)' },
-      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '기본 이동 후 대각선 2칸 내 상대 기물 지정 및 제한 방향 선택 → HDW 전환' },
+      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 8방향 최대 2칸 내 상대 기물 지정 및 제한 방향 선택(턴 종료) → HDW 전환' },
       HDW: { code: 'HDW', name: '헤븐즈 도어 라이팅', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '다다음 아군 턴 시작 시 HD 복귀' },
-      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '기본 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2 / 정강이뼈 밟을 시 GB 진화' },
+      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '이동 전 또는 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2(턴 종료) / 정강이뼈 밟을 시 GB 진화' },
       P1: { code: 'P1', name: '피스톨즈 1', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P2: { code: 'P2', name: '피스톨즈 2', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P3: { code: 'P3', name: '피스톨즈 3', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
@@ -450,8 +450,8 @@ padding: 1px !important;
       P7: { code: 'P7', name: '피스톨즈 7', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       ST: { code: 'ST', name: '스톤 프리', canAttack: true, moves: '8방향 1칸', note: '최전선 도달 시 STU 진화' },
       STU: { code: 'STU', name: '스톤 프리 언탱글드', canAttack: true, moves: '8방향 1칸', note: '자신 또는 인접 8칸 아군 공격 시 실의 결계 / 실감옥 걸린 기물 이동·공격 불가 및 무적 / 다다음 본인 턴부터 해제 선택 가능(해제 시 ST 복귀·STU 재진화 불가)' },
-      WR: { code: 'WR', name: '웨더 리포트', canAttack: false, moves: '상하좌우 최대 2칸', note: '기본 이동 후 대각선 2칸 내 과산소2 부여 / HW 진화 가능 / MIH 선언 시 요격 동귀어진 가능' },
-      HW: { code: 'HW', name: '헤비 웨더', canAttack: false, moves: '상하좌우 최대 3칸', note: '기본 이동 후 주변 8방향 2칸 내 과산소2 부여 / 인접 1칸 외 원거리 공격 면역 / WR 복귀 불가' },
+      WR: { code: 'WR', name: '웨더 리포트', canAttack: false, moves: '상하좌우 최대 2칸', note: '이동 전 또는 이동 후 대각선 2칸 내 과산소2 부여(턴 종료) / HW 진화 가능 / MIH 선언 시 요격 동귀어진 가능' },
+      HW: { code: 'HW', name: '헤비 웨더', canAttack: false, moves: '상하좌우 최대 3칸', note: '이동 전 또는 이동 후 주변 8방향 2칸 내 과산소2 부여(턴 종료) / 인접 1칸 외 원거리 공격 면역 / WR 복귀 불가' },
       CM: { code: 'CM', name: '씨-문', canAttack: false, moves: '상하좌우 1칸', note: 'WS → GB 진화 경로로만 등장 / 중력 역전 밀치기 / 우주왕복선 도달 시 MIH 진화(즉시 턴 종료)' },
       MIH: { code: 'MIH', name: '메이드 인 헤븐', canAttack: false, moves: '이동 불가(완전 무적·설치기물 무시)', note: '진화 다음 자신의 턴부터 2번의 자신의 턴 내 폭풍 선언 필요 / 발동 시 십자 파괴·재배치·MIH 사망(+1점 상대)' }
     };
@@ -1605,7 +1605,7 @@ padding: 1px !important;
         if (!v) continue;
         if (mode==='TH_PULL' && v.side===u.side && v.uid!==u.uid) targets.push({r:tr,c:t.c,mode,label:'아군 견인 대상'});
         if (mode==='TH_DASH' && v.side!==u.side) {
-          const rr=tr+1;
+          const rr=tr-fwd;
           if (inBounds(rr,t.c) && !state.board[rr][t.c].unit && state.board[rr][t.c].floor?.code!=='ZIPPER_DEST') targets.push({r:rr,c:t.c,mode,label:'상대 하방향 1칸 착지'});
         }
       }
@@ -1614,8 +1614,18 @@ padding: 1px !important;
 
     function canUsePostMoveAbility(unit) {
       if (!unit || unit.side !== state.activeSide) return false;
-      if (state.lastMovedUnitUid !== unit.uid) return false;
+      if (!state.hasActedThisTurn || state.lastMovedUnitUid !== unit.uid) return false;
+      return hasAvailableSpecialAbility(unit);
+    }
+
+    function canUseBeforeOrAfterMoveAbility(unit) {
+      return state.hasActedThisTurn ? canUsePostMoveAbility(unit) : hasAvailableSpecialAbility(unit);
+    }
+
+    function hasAvailableSpecialAbility(unit) {
+      if (!unit || unit.side !== state.activeSide) return false;
       if (state.postAbilityUsedThisTurn || isUnitMovementLocked(unit) || !findUnitTile(unit.uid)) return false;
+      if (unit.code === 'CD') return !unit.neverEvolveAgain;
       if (unit.code==='TH') return getThTargets(unit,'TH_DASH').length>0 || getThTargets(unit,'TH_PULL').length>0;
       if (unit.code==='GE') {
         const t=findUnitTile(unit.uid);
@@ -1640,7 +1650,7 @@ padding: 1px !important;
       const t = findUnitTile(hdUnit.uid);
       if (!t) return [];
       const list = [];
-      for (const [ddr, ddc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      for (const [ddr, ddc] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
         for (let step = 1; step <= 2; step++) {
           const nr = t.r + ddr * step, nc = t.c + ddc * step;
           if (!inBounds(nr, nc)) break;
@@ -1715,6 +1725,9 @@ padding: 1px !important;
       const t = state.selectedTile;
       if (!t || !t.unit || t.unit.side !== state.activeSide) return;
       const u = t.unit;
+
+      const abilityCodes = { HD_LOCK: ['HD'], PLACE_BOMB: ['KQ'], WR_OXY: ['WR', 'HW'], WS_DISC1: ['WS'] };
+      if (abilityCodes[mode] && (!abilityCodes[mode].includes(u.code) || !canUseBeforeOrAfterMoveAbility(u))) return;
 
       const isPostMoveAbility =
         (mode === 'PLACE_FROG' && u.code === 'GE' && canUsePostMoveAbility(u)) ||
@@ -1833,9 +1846,7 @@ padding: 1px !important;
       } else if (match.mode === 'PLACE_BOMB') {
         placeFloor(targetTile, 'BOMB', actor.side);
         state.hasActedThisTurn = true;
-        if (state.lastMovedUnitUid === actor.uid) {
-          state.postAbilityUsedThisTurn = true;
-        }
+        state.postAbilityUsedThisTurn = true;
       } else if (match.mode === 'PLACE_ZIPPER') {
         placeFloor(targetTile, 'ZIPPER_DEST', actor.side);
         actor.code = 'ZIPPER_START';
@@ -1918,16 +1929,12 @@ padding: 1px !important;
       } else if (match.mode === 'WS_DISC2') {
         placeFloor(targetTile, 'DISC2', actor.side);
         state.hasActedThisTurn = true;
-        if (state.lastMovedUnitUid === actor.uid) {
-          state.postAbilityUsedThisTurn = true;
-        }
+        state.postAbilityUsedThisTurn = true;
       } else if (match.mode === 'WR_OXY') {
         const victim = targetTile.unit;
         attachStatus(victim, 'OXYGEN', actor.side, { stage: 2, name: '과산소2' });
         state.hasActedThisTurn = true;
-        if (state.lastMovedUnitUid === actor.uid) {
-          state.postAbilityUsedThisTurn = true;
-        }
+        state.postAbilityUsedThisTurn = true;
       }
 
       state.actionMode = null;
@@ -1981,17 +1988,16 @@ padding: 1px !important;
       state.actionMode = null;
       state.specialTargets = [];
       state.hasActedThisTurn = true;
-      if (state.lastMovedUnitUid === cfg.actorUid) {
-        state.postAbilityUsedThisTurn = true;
-      }
+      state.postAbilityUsedThisTurn = true;
       finishActionAndMaybeEndTurn(actorTile ? actorTile.unit : null);
     }
 
     function evolveCdToHcd() {
       const t = state.selectedTile;
-      if (!t || !t.unit || t.unit.code !== 'CD' || t.unit.side !== state.activeSide || t.unit.neverEvolveAgain || state.hasActedThisTurn) return;
+      if (!t || !t.unit || t.unit.code !== 'CD' || t.unit.side !== state.activeSide || !canUseBeforeOrAfterMoveAbility(t.unit)) return;
       const u = t.unit;
       u.code = 'HCD';
+      state.postAbilityUsedThisTurn = true;
       u.name = STAND_SPECS.HCD.name;
       state.hasActedThisTurn = true;
       addLog(`CD가 HCD로 진화하여 (${t.r},${t.c})에 고정됨`);
@@ -3029,17 +3035,17 @@ padding: 1px !important;
         buttons.push(`<button id="act-tw-skip">정강이뼈 전환 안 함</button>`);
       }
 
-      if (u.code === 'HD' && canUsePostMoveAbility(u)) {
-        buttons.push(`<button id="act-hd-lock" class="warn">안전장치 기입(이동 후)</button>`);
+      if (u.code === 'HD' && canUseBeforeOrAfterMoveAbility(u)) {
+        buttons.push(`<button id="act-hd-lock" class="warn">안전장치 기입(사용 후 턴 종료)</button>`);
       }
-      if (u.code === 'KQ' && canUsePostMoveAbility(u)) {
-        buttons.push(`<button id="act-bomb" class="warn">폭탄 설치(이동 후)</button>`);
+      if (u.code === 'KQ' && canUseBeforeOrAfterMoveAbility(u)) {
+        buttons.push(`<button id="act-bomb" class="warn">폭탄 설치(사용 후 턴 종료)</button>`);
       }
-      if ((u.code === 'WR' || u.code === 'HW') && canUsePostMoveAbility(u)) {
-        buttons.push(`<button id="act-wr-oxy" class="warn">과산소2 부여(이동 후)</button>`);
+      if ((u.code === 'WR' || u.code === 'HW') && canUseBeforeOrAfterMoveAbility(u)) {
+        buttons.push(`<button id="act-wr-oxy" class="warn">과산소2 부여(사용 후 턴 종료)</button>`);
       }
-      if (u.code === 'WS' && canUsePostMoveAbility(u)) {
-        buttons.push(`<button id="act-ws-disc" class="warn">디스크 추출(이동 후)</button>`);
+      if (u.code === 'WS' && canUseBeforeOrAfterMoveAbility(u)) {
+        buttons.push(`<button id="act-ws-disc" class="warn">디스크 추출(사용 후 턴 종료)</button>`);
       }
 
       if (canUsePostMoveAbility(u)) {
@@ -3058,12 +3064,13 @@ padding: 1px !important;
         }
         if (u.code === 'CM') buttons.push(`<button id="act-cm-push">중력 역전 밀치기</button>`);
         if (u.code === 'WR') buttons.push(`<button id="act-wr-hw" class="warn">HW 각성(턴 종료)</button>`);
-        if (u.code === 'CD' && !u.neverEvolveAgain) buttons.push(`<button id="act-cd-hcd" class="warn">HCD 진화</button>`);
         if (u.code === 'BTD') {
           buttons.push(`<button id="act-btd-tb">써드 밤 설치</button>`);
           if (findThirdBombTile(u.side)) buttons.push(`<button id="act-btd-loop" class="warn">써드 밤 역행 발동</button>`);
         }
       }
+
+      if (u.code === 'CD' && canUseBeforeOrAfterMoveAbility(u)) buttons.push(`<button id="act-cd-hcd" class="warn">HCD 진화(턴 종료)</button>`);
 
       if (u.code === 'HCD' && u.side === state.activeSide && !state.hasActedThisTurn) {
         buttons.push(`<button id="act-hcd-cd" class="warn">CD 강제 퇴화(이동 필수)</button>`);

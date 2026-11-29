@@ -1254,7 +1254,7 @@ padding: 1px !important;
         fromTile.unit = null;
         toTile.unit = unit;
         if (midEnemy) {
-          midTile.unit = null;
+          removeUnitAt(midTile, '시간 삭제 도약', false);
           state.score[unit.side] += 1;
           addLog(`KC [시간 삭제 도약] ${midEnemy.name}(${midEnemy.side}) 제거 → ${unit.side} 1점 획득`);
         }
@@ -1325,8 +1325,8 @@ padding: 1px !important;
 
         if (frogBeforeMove) {
           toTile.floor = null;
-          fromTile.unit = null;
-          toTile.unit = null;
+          removeUnitAt(fromTile, '개구리 인과 반사', false);
+          removeUnitAt(toTile, '개구리 인과 반사', false);
           state.score.WHITE += 1;
           state.score.BLACK += 1;
           addLog(`[개구리 인과 반사] ${unit.name}(${unit.side})와 ${defender.name}(${defender.side}) 동귀어진! 양측 +1점`);
@@ -1349,8 +1349,8 @@ padding: 1px !important;
         }
 
         fromTile.unit = null;
+        removeUnitAt(toTile, '포획됨', false);
         toTile.unit = unit;
-        removeUnitAt({ r: -1, c: -1, unit: defender }, '포획됨', false);
         state.score[unit.side] += 1;
         addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
 

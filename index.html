@@ -2622,6 +2622,8 @@ padding: 1px !important;
       state.winner = null;
       state.winReason = '';
       state.selectedPicks = { WHITE: [], BLACK: [] };
+      state.setupReady = {WHITE:false, BLACK:false};
+      state.setupEpoch = 0;
       state.deploySide = 'WHITE';
       state.deployQueue = { WHITE: [], BLACK: [] };
       state.firstDeployer = 'WHITE';
@@ -2880,6 +2882,7 @@ padding: 1px !important;
           <div class="pick-grid">${makeChips('WHITE')}</div>
           <div class="kv">BLACK (${state.selectedPicks.BLACK.length}/${limit})</div>
           <div class="pick-grid">${makeChips('BLACK')}</div>
+          ${net.room ? ['WHITE','BLACK'].map(side=>`<div class="kv">${side}: ${state.setupReady?.[side]?'준비 완료':'선택 중'} <button class="net-ready" data-side="${side}">${state.setupReady?.[side]?'준비 취소':'선택 완료'}</button></div>`).join('') : ''}
           <button id="btn-start-deploy" class="primary" ${state.selectedPicks.WHITE.length === limit && state.selectedPicks.BLACK.length === limit ? '' : 'disabled'}>
             배치 시작
           </button>
@@ -3161,6 +3164,7 @@ padding: 1px !important;
       renderActionPanel();
       renderInspector();
       renderLogs();
+      updateOnlineControls();
     }
 
     document.getElementById('btn-end-turn').addEventListener('click', endTurn);
@@ -3169,15 +3173,44 @@ padding: 1px !important;
 
     // Online transport: shared snapshots with reference-preserving encoding.
     const net = {room:null, side:null, uid:null, rev:0, busy:false, unsubscribe:null, last:null, ready:false};
-    function packGame(){const seen=new Map(), nodes=[]; function enc(x){if(x===undefined)return {$u:1};if(x===null||typeof x!=='object')return x;if(seen.has(x))return {$r:seen.get(x)};const i=nodes.length;seen.set(x,i);nodes.push(null);nodes[i]=x instanceof Set?['s',[...x].map(enc)]:Array.isArray(x)?['a',x.map(enc)]:['o',Object.entries(x).map(([k,v])=>[k,enc(v)])];return {$r:i};}return JSON.stringify([enc(state),nodes]);}
-    function unpackGame(s){const [root,nodes]=JSON.parse(s);const objs=nodes.map(([t])=>t==='s'?new Set():t==='a'?[]:{});function dec(x){return x&&typeof x==='object'?('$u'in x?undefined:objs[x.$r]):x;}nodes.forEach(([t,v],i)=>{if(t==='s')v.forEach(x=>objs[i].add(dec(x)));else if(t==='a')v.forEach(x=>objs[i].push(dec(x)));else v.forEach(([k,x])=>{Object.defineProperty(objs[i],k,{value:dec(x),writable:true,enumerable:true,configurable:true});});});Object.assign(state,dec(root));}
+    function packGame(value=state){const seen=new Map(), nodes=[]; function enc(x){if(x===undefined)return {$u:1};if(x===null||typeof x!=='object')return x;if(seen.has(x))return {$r:seen.get(x)};const i=nodes.length;seen.set(x,i);nodes.push(null);nodes[i]=x instanceof Set?['s',[...x].map(enc)]:Array.isArray(x)?['a',x.map(enc)]:['o',Object.entries(x).map(([k,v])=>[k,enc(v)])];return {$r:i};}return JSON.stringify([enc(value),nodes]);}
+    function decodeGame(s){const [root,nodes]=JSON.parse(s);const objs=nodes.map(([t])=>t==='s'?new Set():t==='a'?[]:{});function dec(x){return x&&typeof x==='object'?('$u'in x?undefined:objs[x.$r]):x;}nodes.forEach(([t,v],i)=>{if(t==='s')v.forEach(x=>objs[i].add(dec(x)));else if(t==='a')v.forEach(x=>objs[i].push(dec(x)));else v.forEach(([k,x])=>{Object.defineProperty(objs[i],k,{value:dec(x),writable:true,enumerable:true,configurable:true});});});return dec(root);}
+    function unpackGame(s){Object.assign(state,decodeGame(s));}
     function netStatus(s){document.getElementById('net-status').textContent=s;}
     function actingSide(){return state.pendingChoice?.defenderSide||state.pendingChoice?.side||(state.phase==='DEPLOY_PLACE'?state.deploySide:state.phase==='RELOCATE'?state.relocateQueue?.currentSide:state.activeSide);}
-    function netAllowed(e){if(!net.room)return true;if(net.busy||!net.ready)return false;const b=e.target.closest('button');if(b?.id==='btn-reset')return false;if(state.phase==='SETUP'){if(b?.classList.contains('pick-chip'))return b.dataset.side===net.side;return net.side==='WHITE'&&!!b&&(b.matches('.mode-btn,.first-dep-btn,#btn-start-deploy'));}return actingSide()===net.side;}
-    document.addEventListener('click',e=>{if(!net.room||!e.target.closest('.layout,.topbar'))return;if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();queueMicrotask(()=>{const after=packGame();if(before!==after)publishGame(after);});},true);
-    async function publishGame(after){if(net.busy||!net.room)return;net.busy=true;const base=net.rev;try{const result=await net.api.runTransaction(net.ref,r=>{if(!r||r.rev!==base||!r.black)return;return {...r,rev:base+1,game:after};},{applyLocally:false});if(!result.committed)netStatus('동기화 충돌: 최신 상태로 복구');applyRoom(result.snapshot.val());}catch(e){if(net.last)unpackGame(net.last);renderAll();netStatus('전송 실패: '+e.message);}finally{net.busy=false;}}
-    function applyRoom(r){if(!r)return;net.ready=!!r.black;net.rev=r.rev;net.last=r.game;unpackGame(r.game);renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));}
-    async function connectOnline(create){if(net.room)return;const btns=document.querySelectorAll('#net-create,#net-join');btns.forEach(b=>b.disabled=true);try{const app=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');const auth=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');const db=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js');const a=app.getApps().length?app.getApp():app.initializeApp({apiKey:'AIzaSyCQqEfo67MFQLEn1X0uBh62JSpIObmmeis',authDomain:'jojo-chess-e9a21.firebaseapp.com',projectId:'jojo-chess-e9a21',storageBucket:'jojo-chess-e9a21.firebasestorage.app',messagingSenderId:'89027737049',appId:'1:89027737049:web:4c7f7b1d4e1bdbba1955c8',databaseURL:'https://jojo-chess-e9a21-default-rtdb.asia-southeast1.firebasedatabase.app/'});const au=auth.getAuth(a);await au.authStateReady();net.uid=(au.currentUser|| (await auth.signInAnonymously(au)).user).uid;net.api=db;const database=db.getDatabase(a);let code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):document.getElementById('net-code').value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code))throw Error('8자리 방 코드를 입력해');const ref=db.ref(database,'rooms/'+code);let r;if(create){initNewGame();r={white:net.uid,black:'',rev:0,game:packGame()};await db.set(ref,r);net.side='WHITE';}else{const initial=await db.get(ref);if(!initial.exists())throw Error('방을 찾을 수 없어: 방 코드를 확인해');const existing=initial.val();if(existing.black&&existing.black!==net.uid&&existing.white!==net.uid)throw Error('이미 두 명이 참가한 방이야');const result=await db.runTransaction(ref,x=>{if(x===null)return null;if(x.white===net.uid||x.black===net.uid)return x;if(x.black)return;return {...x,black:net.uid};},{applyLocally:false});if(!result.committed||!result.snapshot.exists())throw Error('방 참가 충돌: 다시 참가해 줘');r=result.snapshot.val();net.side=r.white===net.uid?'WHITE':'BLACK';}net.room=code;net.ref=ref;document.getElementById('net-code').value=code;document.getElementById('net-leave').disabled=false;applyRoom(r);net.unsubscribe=db.onValue(ref,s=>{if(!net.busy)applyRoom(s.val());},e=>netStatus(e.message));}catch(e){netStatus('연결 실패: '+e.message);}finally{btns.forEach(b=>b.disabled=!!net.room);}}
+    function updateOnlineControls(){
+      if(!net.room||state.phase!=='SETUP')return;
+      const ready=state.setupReady||{};
+      document.querySelectorAll('.mode-btn,.first-dep-btn').forEach(b=>b.disabled=net.busy||net.side!=='WHITE');
+      document.querySelectorAll('#setup-panel .pick-chip').forEach(b=>b.disabled=net.busy||!net.ready||b.dataset.side!==net.side||!!ready[net.side]);
+      document.querySelectorAll('.net-ready').forEach(b=>b.disabled=net.busy||!net.ready||b.dataset.side!==net.side||(!ready[net.side]&&state.selectedPicks[net.side].length!==MODES[state.modeKey].count));
+      const start=document.getElementById('btn-start-deploy');if(start)start.disabled=net.busy||!net.ready||net.side!=='WHITE'||!ready.WHITE||!ready.BLACK||['WHITE','BLACK'].some(side=>state.selectedPicks[side].length!==MODES[state.modeKey].count);
+    }
+    function netAllowed(e){if(!net.room)return true;if(net.busy||!net.ready)return false;const b=e.target.closest('button');if(b?.id==='btn-reset')return false;return actingSide()===net.side;}
+    function mergeSetup(g,action,side){
+      if(g.phase!=='SETUP')return false;
+      g.setupReady ||= {WHITE:false,BLACK:false};g.setupEpoch ||= 0;
+      if(action.kind==='mode'&&side==='WHITE'&&MODES[action.value]){if(g.modeKey!==action.value){g.modeKey=action.value;g.goalScore=MODES[g.modeKey].goal;g.selectedPicks={WHITE:[],BLACK:[]};g.setupReady={WHITE:false,BLACK:false};g.setupEpoch++;}return true;}
+      if(action.kind==='first'&&side==='WHITE'&&['WHITE','BLACK'].includes(action.value)){if(g.firstDeployer!==action.value){g.firstDeployer=action.value;g.setupReady={WHITE:false,BLACK:false};g.setupEpoch++;}return true;}
+      if(action.epoch!==g.setupEpoch)return false;
+      const picks=g.selectedPicks[side],limit=MODES[g.modeKey].count;
+      if(action.kind==='pick'&&!g.setupReady[side]&&PICKABLE_CODES.includes(action.value)){const i=picks.indexOf(action.value);if(action.selected&&i<0&&picks.length<limit)picks.push(action.value);if(!action.selected&&i>=0)picks.splice(i,1);return true;}
+      if(action.kind==='ready'&&(!action.value||picks.length===limit)){g.setupReady[side]=action.value;return true;}
+      if(action.kind==='start'&&side==='WHITE'&&['WHITE','BLACK'].every(x=>g.setupReady[x]&&g.selectedPicks[x].length===limit)){g.goalScore=MODES[g.modeKey].goal;g.deployQueue={WHITE:[...g.selectedPicks.WHITE],BLACK:[...g.selectedPicks.BLACK]};g.deploySide=g.firstDeployer;g.selectedDeployCode=g.deployQueue[g.deploySide][0]||null;g.phase='DEPLOY_PLACE';return true;}
+      return false;
+    }
+    document.addEventListener('click',e=>{if(!net.room||!e.target.closest('.layout,.topbar'))return;const b=e.target.closest('button');
+      if(state.phase==='SETUP'){e.preventDefault();e.stopImmediatePropagation();if(!b||b.disabled||net.busy)return;let a;const epoch=state.setupEpoch||0;
+        if(b.matches('.mode-btn')&&net.side==='WHITE')a={kind:'mode',value:b.dataset.mode};
+        else if(b.matches('.first-dep-btn')&&net.side==='WHITE')a={kind:'first',value:b.dataset.side};
+        else if(net.ready&&b.matches('.pick-chip')&&b.dataset.side===net.side)a={kind:'pick',value:b.dataset.code,selected:!state.selectedPicks[net.side].includes(b.dataset.code),epoch};
+        else if(net.ready&&b.matches('.net-ready')&&b.dataset.side===net.side)a={kind:'ready',value:!state.setupReady?.[net.side],epoch};
+        else if(net.ready&&b.id==='btn-start-deploy'&&net.side==='WHITE')a={kind:'start',epoch};
+        if(a)publishGame(null,a);return;}
+      if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();queueMicrotask(()=>{const after=packGame();if(before!==after)publishGame(after);});},true);
+    async function publishGame(after,action){if(net.busy||!net.room)return;net.busy=true;updateOnlineControls();const base=net.rev;let error='';try{await net.api.get(net.ref);const result=await net.api.runTransaction(net.ref,r=>{if(!r)return;if(action){const g=decodeGame(r.game);if(!mergeSetup(g,action,net.side))return;return {...r,rev:r.rev+1,game:packGame(g)};}if(r.rev!==base||!r.black)return;return {...r,rev:base+1,game:after};},{applyLocally:false});if(result.snapshot.exists())applyRoom(result.snapshot.val());if(!result.committed)error='동기화 충돌: 최신 상태로 복구했어. 다시 시도해 줘.';}catch(e){if(net.last)unpackGame(net.last);error='전송 실패: '+e.message;}finally{net.busy=false;if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}renderAll();if(error)netStatus(error);}}
+    function applyRoom(r){if(!r||r.rev<net.rev)return;net.ready=!!r.black;net.rev=r.rev;net.last=r.game;unpackGame(r.game);state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));}
+    async function connectOnline(create){if(net.room)return;const btns=document.querySelectorAll('#net-create,#net-join');btns.forEach(b=>b.disabled=true);try{const app=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');const auth=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');const db=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js');const a=app.getApps().length?app.getApp():app.initializeApp({apiKey:'AIzaSyCQqEfo67MFQLEn1X0uBh62JSpIObmmeis',authDomain:'jojo-chess-e9a21.firebaseapp.com',projectId:'jojo-chess-e9a21',storageBucket:'jojo-chess-e9a21.firebasestorage.app',messagingSenderId:'89027737049',appId:'1:89027737049:web:4c7f7b1d4e1bdbba1955c8',databaseURL:'https://jojo-chess-e9a21-default-rtdb.asia-southeast1.firebasedatabase.app/'});const au=auth.getAuth(a);await au.authStateReady();net.uid=(au.currentUser|| (await auth.signInAnonymously(au)).user).uid;net.api=db;const database=db.getDatabase(a);let code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):document.getElementById('net-code').value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code))throw Error('8자리 방 코드를 입력해');const ref=db.ref(database,'rooms/'+code);let r;if(create){initNewGame();r={white:net.uid,black:'',rev:0,game:packGame()};await db.set(ref,r);net.side='WHITE';}else{const initial=await db.get(ref);if(!initial.exists())throw Error('방을 찾을 수 없어: 방 코드를 확인해');const existing=initial.val();if(existing.black&&existing.black!==net.uid&&existing.white!==net.uid)throw Error('이미 두 명이 참가한 방이야');const result=await db.runTransaction(ref,x=>{if(x===null)return null;if(x.white===net.uid||x.black===net.uid)return x;if(x.black)return;return {...x,black:net.uid};},{applyLocally:false});if(!result.committed||!result.snapshot.exists())throw Error('방 참가 충돌: 다시 참가해 줘');r=result.snapshot.val();net.side=r.white===net.uid?'WHITE':'BLACK';}net.room=code;net.ref=ref;net.rev=0;net.pending=null;document.getElementById('net-code').value=code;document.getElementById('net-leave').disabled=false;applyRoom(r);net.unsubscribe=db.onValue(ref,s=>{if(!net.busy)applyRoom(s.val());else if(s.exists())net.pending=s.val();},e=>netStatus(e.message));}catch(e){netStatus('연결 실패: '+e.message);}finally{btns.forEach(b=>b.disabled=!!net.room);}}
     document.getElementById('net-create').onclick=()=>connectOnline(true);document.getElementById('net-join').onclick=()=>connectOnline(false);document.getElementById('net-leave').onclick=()=>{if(net.busy)return;net.unsubscribe?.();net.room=null;net.ready=false;net.side=null;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus('로컬 대전');};
 
     initNewGame();

@@ -434,7 +434,7 @@ padding: 1px !important;
       SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화)' },
       KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 이동 전 또는 이동 후 인접 빈 칸 폭탄 설치(턴 종료) / 최전선 BTD 진화 가능' },
       BTD: { code: 'BTD', name: '바이츠 더 더스트', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '현재 칸 써드 밤 설치 / 시간 역행 루프 시 KQ 복귀 및 재진화 불가' },
-      SF: { code: 'SF', name: '스티키 핑거즈', canAttack: true, moves: '대각선 4방향 1칸', note: '3칸 이내 빈 칸에 지퍼(도착) 설치 후 지퍼(출발) 전환' },
+      SF: { code: 'SF', name: '스티키 핑거즈', canAttack: true, moves: '대각선 4방향 1칸', note: '기본 이동 전 또는 후 3칸 이내 빈 칸에 지퍼(도착) 설치 후 지퍼(출발) 전환 및 턴 종료' },
       ZIPPER_START: { code: 'ZIPPER_START', name: '지퍼(출발)', canAttack: false, moves: '이동 불가(절대 무적)', note: '다음 아군 턴 시작 시 지퍼(도착)로 강제 귀환·SF 복귀·턴 종료' },
       KC: { code: 'KC', name: '킹 크림슨', canAttack: true, moves: '나이트 행마(직선1+대각선1)', note: '중간 아군 도약, 직선→대각선 또는 대각선→직선 중간 상대 도약 포획 시 KCE 전환 및 턴 종료' },
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
@@ -1627,6 +1627,7 @@ padding: 1px !important;
       if (!unit || unit.side !== state.activeSide) return false;
       if (state.postAbilityUsedThisTurn || isUnitMovementLocked(unit) || !findUnitTile(unit.uid)) return false;
       if (unit.code === 'CD') return !unit.neverEvolveAgain;
+      if (unit.code === 'SF') { const t=findUnitTile(unit.uid); return state.board.flat().some(x=>Math.max(Math.abs(x.r-t.r),Math.abs(x.c-t.c))<=3 && x!==t && canPlaceFloorOnTile(x,'ZIPPER_DEST',unit.side)); }
       if (unit.code==='TH') return getThTargets(unit,'TH_DASH').length>0 || getThTargets(unit,'TH_PULL').length>0;
       if (unit.code==='GE') {
         const t=findUnitTile(unit.uid);
@@ -1727,10 +1728,11 @@ padding: 1px !important;
       if (!t || !t.unit || t.unit.side !== state.activeSide) return;
       const u = t.unit;
 
-      const abilityCodes = { HD_LOCK: ['HD'], PLACE_BOMB: ['KQ'], WR_OXY: ['WR', 'HW'], WS_DISC1: ['WS'] };
+      const abilityCodes = { HD_LOCK: ['HD'], PLACE_BOMB: ['KQ'], WR_OXY: ['WR', 'HW'], WS_DISC1: ['WS'], PLACE_ZIPPER: ['SF'] };
       if (abilityCodes[mode] && (!abilityCodes[mode].includes(u.code) || !canUseBeforeOrAfterMoveAbility(u))) return;
 
       const isPostMoveAbility =
+        (mode === 'PLACE_ZIPPER' && u.code === 'SF' && canUsePostMoveAbility(u)) ||
         (mode === 'PLACE_FROG' && u.code === 'GE' && canUsePostMoveAbility(u)) ||
         (['TH_DASH','TH_PULL'].includes(mode) && u.code === 'TH' && canUsePostMoveAbility(u)) ||
         (mode === 'HD_LOCK' && u.code === 'HD' && canUsePostMoveAbility(u)) ||
@@ -2699,16 +2701,16 @@ padding: 1px !important;
       } else if (state.deployQueue[side].length > 0) {
         state.selectedDeployCode = state.deployQueue[side][0];
       } else {
-        const firstMoverChooser = state.firstDeployer === 'WHITE' ? 'BLACK' : 'WHITE';
+        const firstMoverChooser = net.room ? 'WHITE' : (state.firstDeployer === 'WHITE' ? 'BLACK' : 'WHITE');
         state.phase = 'CHOOSE_FIRST';
         state.activeSide = firstMoverChooser;
-        addLog(`모든 기물 배치 완료! 선배치하지 않은 ${firstMoverChooser}가 첫 이동 진영을 선택하세요.`);
+        addLog(`모든 기물 배치 완료! ${net.room ? "호스트(WHITE)" : "선배치하지 않은 " + firstMoverChooser}가 첫 이동 진영을 선택하세요.`);
       }
       renderAll();
     }
 
     function chooseFirstMover(side) {
-      if (state.phase !== 'CHOOSE_FIRST') return;
+      if (state.phase !== 'CHOOSE_FIRST' || (net.room && net.side !== 'WHITE')) return;
       state.activeSide = side;
       state.phase = 'PLAY';
       addLog(`대전 개시! 첫 이동 진영: ${side}`);
@@ -2784,8 +2786,10 @@ padding: 1px !important;
       const boardEl = document.getElementById('board');
       boardEl.innerHTML = '';
 
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
+      const flipped = !!net.room && net.side === 'BLACK';
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7-vr : vr, c = flipped ? 7-vc : vc;
           const tile = state.board[r][c];
           const el = document.createElement('div');
           el.className = `tile ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
@@ -2927,7 +2931,7 @@ padding: 1px !important;
 
       if (state.phase === 'CHOOSE_FIRST') {
         panel.innerHTML = `
-          <h3>3. 첫 이동 진영 선택 (${state.activeSide} 선택)</h3>
+          <h3>3. 첫 이동 진영 선택 (${net.room ? "호스트(WHITE) 선택" : state.activeSide + " 선택"})</h3>
           <div class="controls" style="margin-top:8px;">
             <button class="primary first-move-btn" data-side="WHITE">WHITE 선공</button>
             <button class="primary first-move-btn" data-side="BLACK">BLACK 선공</button>
@@ -3052,6 +3056,7 @@ padding: 1px !important;
         buttons.push(`<button id="act-ws-disc" class="warn">디스크 추출(사용 후 턴 종료)</button>`);
       }
 
+      if (u.code==='SF' && canUseBeforeOrAfterMoveAbility(u)) buttons.push(`<button id="act-zip">지퍼(도착) 설치(턴 종료)</button>`);
       if (canUsePostMoveAbility(u)) {
         if (u.code==='GE') buttons.push(`<button id="act-frog">개구리 설치(이동 후)</button>`);
         if (u.code==='TH') {
@@ -3061,7 +3066,6 @@ padding: 1px !important;
       }
       if (!state.hasActedThisTurn && u.side === state.activeSide && !isUnitMovementLocked(u)) {
         if (u.code === 'GE') buttons.push(`<button id="act-frog">개구리 설치</button>`);
-        if (u.code === 'SF') buttons.push(`<button id="act-zip">지퍼(도착) 설치</button>`);
         if (u.code === 'TH') {
           buttons.push(`<button id="act-th-dash">공간 삭제 대시</button>`);
           buttons.push(`<button id="act-th-pull">공간 삭제 견인</button>`);
@@ -3177,9 +3181,11 @@ padding: 1px !important;
     function decodeGame(s){const [root,nodes]=JSON.parse(s);const objs=nodes.map(([t])=>t==='s'?new Set():t==='a'?[]:{});function dec(x){return x&&typeof x==='object'?('$u'in x?undefined:objs[x.$r]):x;}nodes.forEach(([t,v],i)=>{if(t==='s')v.forEach(x=>objs[i].add(dec(x)));else if(t==='a')v.forEach(x=>objs[i].push(dec(x)));else v.forEach(([k,x])=>{Object.defineProperty(objs[i],k,{value:dec(x),writable:true,enumerable:true,configurable:true});});});return dec(root);}
     function unpackGame(s){Object.assign(state,decodeGame(s));}
     function netStatus(s){document.getElementById('net-status').textContent=s;}
-    function actingSide(){return state.pendingChoice?.defenderSide||state.pendingChoice?.side||(state.phase==='DEPLOY_PLACE'?state.deploySide:state.phase==='RELOCATE'?state.relocateQueue?.currentSide:state.activeSide);}
+    function actingSide(){if(net.room&&state.phase==='CHOOSE_FIRST')return 'WHITE';return state.pendingChoice?.defenderSide||state.pendingChoice?.side||(state.phase==='DEPLOY_PLACE'?state.deploySide:state.phase==='RELOCATE'?state.relocateQueue?.currentSide:state.activeSide);}
     function updateOnlineControls(){
-      if(!net.room||state.phase!=='SETUP')return;
+      if(!net.room)return;
+      if(state.phase==='CHOOSE_FIRST'){document.querySelectorAll('.first-move-btn').forEach(b=>b.disabled=net.busy||!net.ready||net.side!=='WHITE');return;}
+      if(state.phase!=='SETUP')return;
       const ready=state.setupReady||{};
       document.querySelectorAll('.mode-btn,.first-dep-btn').forEach(b=>b.disabled=net.busy||net.side!=='WHITE');
       document.querySelectorAll('#setup-panel .pick-chip').forEach(b=>b.disabled=net.busy||!net.ready||b.dataset.side!==net.side||!!ready[net.side]);

@@ -759,7 +759,7 @@ padding: 1px !important;
       addLog(`${unit.name}(${unit.side})의 [${sName}] 제거${reason ? ` (${reason})` : ''}`);
     }
 
-    function removeUnitAt(tile, reason = '제거', awardScore = true) {
+    function removeUnitAt(tile, reason = '제거', awardScore = true, deferAura = false) {
       const unit = tile.unit;
       if (!unit) return null;
       tile.unit = null;
@@ -820,7 +820,7 @@ padding: 1px !important;
         addLog(`CR 제거로 (${tile.r},${tile.c})에 [레퀴엠 화살] 드롭`);
       }
 
-      maintainFieldAura();
+      if (!deferAura) maintainFieldAura();
       return unit;
     }
 
@@ -1360,8 +1360,9 @@ padding: 1px !important;
         }
 
         fromTile.unit = null;
-        removeUnitAt(toTile, '포획됨', false);
+        removeUnitAt(toTile, '포획됨', false, true);
         toTile.unit = unit;
+        maintainFieldAura();
         state.score[unit.side] += 1;
         addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
 
@@ -2212,10 +2213,6 @@ padding: 1px !important;
           const evadingUnit = defender;
           const evadeCandidates = getAdjacentEvadeTilesForSptw(toTile.r, toTile.c);
 
-          fromTile.unit = null;
-          toTile.unit = attacker;
-          addLog(`SP TW [시간 정지 회피] 발동! 공격자 ${attacker.name}이 (${toTile.r},${toTile.c})에 착지`);
-
           const sptwTile = findUnitTile(pc.sptwUid);
           if (sptwTile && sptwTile.unit) {
             sptwTile.unit.sptwUsed = true;
@@ -2223,6 +2220,10 @@ padding: 1px !important;
             sptwTile.unit.name = STAND_SPECS.SP.name;
             sptwTile.unit.neverEvolveAgain = true;
           }
+
+          fromTile.unit = null;
+          toTile.unit = attacker;
+          addLog(`SP TW [시간 정지 회피] 발동! 공격자 ${attacker.name}이 (${toTile.r},${toTile.c})에 착지`);
 
           if (evadeCandidates.length > 0 && evadingUnit) {
             state.pendingChoice = {

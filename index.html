@@ -428,8 +428,8 @@ padding: 1px !important;
     const PISTOL_CODES = ['P1', 'P2', 'P3', 'P5', 'P6', 'P7'];
 
     const STAND_SPECS = {
-      TW: { code: 'TW', name: '더 월드', canAttack: true, moves: '8방향 최대 3칸(포획 시 +1칸 성장)', note: '첫 포획으로 2칸 도달한 해당 턴에만 아군 WS 생존 시 정강이뼈 전환(+1점 상대) 가능 / 포기 시 재전환 불가, 추가 포획으로 3칸 성장' },
-      GB: { code: 'GB', name: '그린 베이비', canAttack: false, moves: '상방 대각선·하방 직선 1칸(Y자)', note: '인접 1칸 외 원거리·특수 공격 면역 / 최전선 도달 시 C-M 교체 및 우주왕복선 설치' },
+      TW: { code: 'TW', name: '더 월드', canAttack: true, moves: '기본 8방향 1칸 / 1킬 직선2·대각선1 / 2킬 직선3·대각선2', note: '첫 상대 포획 또는 디스크2 처치로 2단계 도달한 해당 턴에만 아군 WS 생존 시 정강이뼈 전환(+1점 상대) 가능 / 포기 시 재전환 불가, 추가 포획으로 3칸 성장' },
+      GB: { code: 'GB', name: '그린 베이비', canAttack: false, moves: '8방향 1칸', note: '인접 1칸 외 원거리·특수 공격 면역 / 최전선 도달 시 C-M 교체 및 우주왕복선 설치' },
       TH: { code: 'TH', name: '더 핸드', canAttack: true, moves: '상하좌우 1칸', note: '이동 전 또는 이동 후 공간 삭제(상대 하방향 1칸 대시 / 아군 견인) 후 THC 전환 및 턴 종료' },
       THC: { code: 'THC', name: '더 핸드 쿨다운', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 TH 복귀' },
       SC: { code: 'SC', name: '실버 체리엇', canAttack: false, moves: '상하좌우 최대 2칸 / 대기 시 대각선 1칸 기습 포획', note: '직선 이동 후 당일 대각선 기습 불가 / 최전선 도달 & 아군 GE 생존 시 CR 진화' },
@@ -863,7 +863,7 @@ padding: 1px !important;
       let result = [];
 
       const canTargetEnemy = (targetTile, allowCapture, isDirectBasicMove = true) => {
-        if (!targetTile.unit || targetTile.unit.side === side) return false;
+        if (!targetTile.unit || (targetTile.unit.side === side && targetTile.unit.code !== 'CR')) return false;
         if (!allowCapture) return false;
         const enemy = targetTile.unit;
         if (isUnitAttackImmune(enemy)) return false;
@@ -893,7 +893,7 @@ padding: 1px !important;
             [-1, -1], [-1, 1], [1, -1], [1, 1]
           ];
           for (const [dr, dc] of dirs) {
-            for (let step = 1; step <= maxStep; step++) {
+            for (let step = 1; step <= (unit.code === 'TW' && dr && dc ? Math.max(1, maxStep - 1) : maxStep); step++) {
               const nr = r + dr * step;
               const nc = c + dc * step;
               if (!inBounds(nr, nc)) break;
@@ -945,7 +945,7 @@ padding: 1px !important;
           break;
         }
         case 'GB': {
-          const gbDirs = [[fwd, -1], [fwd, 1], [-fwd, 0]];
+          const gbDirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
           for (const [dr, dc] of gbDirs) {
             const nr = r + dr, nc = c + dc;
             if (!inBounds(nr, nc)) continue;
@@ -1097,7 +1097,7 @@ padding: 1px !important;
               if (destTile.floor && destTile.floor.code === 'ZIPPER_DEST') continue;
 
               if (isMidEnemy) {
-                if (!isUnitAttackImmune(midUnit) && !isProtectedByHcd(mr, mc, midUnit.side) && !isProtectedByCmAdjacent(r, c, mr, mc, midUnit)) {
+                if ((midUnit.code !== 'CR' || canAttackCrFrom(r,c,mr,mc)) && !isUnitAttackImmune(midUnit) && !isProtectedByHcd(mr, mc, midUnit.side) && !isProtectedByCmAdjacent(r, c, mr, mc, midUnit)) {
                   result.push({ r: fr, c: fc, type: 'kc_jump_capture', midR: mr, midC: mc });
                 }
               } else {
@@ -1110,7 +1110,7 @@ padding: 1px !important;
             const mr=r+dr, mc=c+dc;
             if (!inBounds(mr,mc)) continue;
             const mid=state.board[mr][mc];
-            if (!canTargetEnemy(mid,true,false)) continue;
+            if (!mid.unit || mid.unit.side === side || !canTargetEnemy(mid,true,false)) continue;
             for (const [er,ec] of [[dr,0],[0,dc]]) {
               const fr=mr+er, fc=mc+ec;
               if (!inBounds(fr,fc) || !canEnterEmpty(state.board[fr][fc])) continue;
@@ -1161,7 +1161,7 @@ padding: 1px !important;
             if (!destTile.unit) {
               results.push({ r: jr, c: jc, type: 'pistol_jump_move' });
               dfs(jr, jc, depth + 1);
-            } else if (destTile.unit.side !== side && !isUnitAttackImmune(destTile.unit) && !isProtectedByHcd(jr, jc, destTile.unit.side)) {
+            } else if ((destTile.unit.side !== side || destTile.unit.code === 'CR') && (destTile.unit.code !== 'CR' || canAttackCrFrom(curR,curC,jr,jc)) && !isUnitAttackImmune(destTile.unit) && !isProtectedByHcd(jr, jc, destTile.unit.side)) {
               results.push({ r: jr, c: jc, type: 'pistol_jump_capture' });
             }
           }
@@ -1287,7 +1287,8 @@ padding: 1px !important;
       }
 
       const defender = toTile.unit;
-      const isCapture = Boolean(defender && defender.side !== unit.side);
+      const isCapture = Boolean(defender && (defender.side !== unit.side || (defender.code === 'CR' && canAttackCrFrom(fromTile.r, fromTile.c, toTile.r, toTile.c))));
+      if (defender && !isCapture) return;
 
       if (isCapture && defender.code === 'BTD' && hasThirdBombOnTile(toTile)) {
         const thirdBombTile = findThirdBombTile(defender.side);
@@ -1306,7 +1307,7 @@ padding: 1px !important;
         }
       }
 
-      if (isCapture) {
+      if (isCapture && defender.side !== unit.side) {
         const defSide = defender.side;
         const stuUnit = findAdjacentStuForTile(toTile.r, toTile.c, defSide);
         const sptwUnit = findAvailableSpTw(defSide);
@@ -1336,7 +1337,7 @@ padding: 1px !important;
       }
 
       if (isCapture) {
-        const frogBeforeMove = (toTile.floor && toTile.floor.code === 'FROG' && toTile.floor.ownerSide === defender.side)
+        const frogBeforeMove = (defender.side !== unit.side && toTile.floor && toTile.floor.code === 'FROG' && toTile.floor.ownerSide === defender.side)
           ? toTile.floor
           : null;
 
@@ -1369,15 +1370,12 @@ padding: 1px !important;
         removeUnitAt(toTile, '포획됨', false, true);
         toTile.unit = unit;
         maintainFieldAura();
-        state.score[unit.side] += 1;
-        addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
-
-        if (unit.code === 'TW' && unit.twRange < 3) {
-          unit.twRange += 1;
-          addLog(`TW 이동 범위 증가 → ${unit.twRange}칸`);
-          if (unit.twRange === 2) {
-            unit.twReachedTwoThisTurn = true;
-          }
+        if (defender.side !== unit.side) {
+          state.score[unit.side] += 1;
+          addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
+          growTwOnKill(unit);
+        } else {
+          addLog('아군 CR 희생 → 점수 및 TW 성장 없음');
         }
       } else {
         fromTile.unit = null;
@@ -1403,6 +1401,13 @@ padding: 1px !important;
       state.legalMoves = [];
 
       finishActionAndMaybeEndTurn(unit);
+    }
+
+    function growTwOnKill(unit) {
+      if (unit.code !== 'TW' || unit.twRange >= 3) return;
+      unit.twRange += 1;
+      if (unit.twRange === 2) unit.twReachedTwoThisTurn = true;
+      addLog(`TW 성장 → 직선 ${unit.twRange}칸 / 대각선 ${Math.max(1,unit.twRange-1)}칸`);
     }
 
     function resolveFloorOnLanding(landingTile, movingUnit) {
@@ -1449,7 +1454,8 @@ padding: 1px !important;
               const t = state.board[r][c];
               if (t.unit && t.unit.status && t.unit.status.code === 'DISC1' && t.unit.status.ownerSide === disc1OwnerSide) {
                 t.unit.status = null;
-                removeUnitAt(t, '디스크2 원격 처치', true);
+                const victim = removeUnitAt(t, '디스크2 원격 처치', true);
+                if (victim && victim.side !== movingUnit.side) growTwOnKill(movingUnit);
               }
             }
           }
@@ -2599,8 +2605,8 @@ padding: 1px !important;
     function endTurn() {
       if (state.phase !== 'PLAY' && state.phase !== 'RELOCATE') return;
 
-      const prevW = state.score.WHITE;
-      const prevB = state.score.BLACK;
+      const prevW = state.turnStartScore?.WHITE ?? state.score.WHITE;
+      const prevB = state.turnStartScore?.BLACK ?? state.score.BLACK;
 
       clearTwTwoFlagAtTurnEnd(state.activeSide);
       processOxygenAtTurnEnd(state.activeSide);
@@ -2618,6 +2624,7 @@ padding: 1px !important;
         state.noScoreTurns = 0;
       }
 
+      state.turnStartScore = {...state.score};
       state.activeSide = state.activeSide === 'WHITE' ? 'BLACK' : 'WHITE';
       state.turnNumber += 1;
       state.hasActedThisTurn = false;
@@ -2654,7 +2661,7 @@ padding: 1px !important;
       if (accept) finishDraw();
       else {
         state.drawRetryTurn ||= {};
-        state.drawRetryTurn[req.side]=req.turn+(state.activeSide===req.side?2:1);
+        state.drawRetryTurn[req.side]=state.turnNumber + 1;
         addLog('무승부 요청 거절 → 기존 게임 계속');
         renderAll();
       }
@@ -2686,6 +2693,7 @@ padding: 1px !important;
       state.setupEpoch = epoch;
       state.drawRequest = null;
       state.drawRetryTurn = {};
+      state.turnStartScore = {WHITE:0,BLACK:0};
       state.deploySide = 'WHITE';
       state.deployQueue = { WHITE: [], BLACK: [] };
       state.firstDeployer = first;
@@ -3218,6 +3226,10 @@ padding: 1px !important;
         const b=document.getElementById(id); b.hidden=!!waiting; b.disabled=!!waiting||net.busy||net.clickPending;
       }
     }
+    function canManualEndTurn() {
+      return state.phase === 'PLAY' && !state.drawRequest && state.hasActedThisTurn && !state.pendingChoice && !state.hdConfig &&
+        (!state.actionMode || (['TH_DASH','TH_PULL'].includes(state.actionMode) && state.selectedTile?.unit?.code === 'TH' && state.selectedTile.unit.uid === state.lastMovedUnitUid));
+    }
     function renderTopbar() {
       document.getElementById('ui-phase').textContent = state.phase;
       document.getElementById('ui-turn').textContent = state.turnNumber;
@@ -3226,7 +3238,7 @@ padding: 1px !important;
       document.getElementById('ui-goal').textContent = `${state.goalScore}점`;
       document.getElementById('ui-no-score').textContent = state.noScoreTurns;
 
-      document.getElementById('btn-end-turn').disabled = !(state.phase === 'PLAY' && !state.drawRequest && state.hasActedThisTurn && !state.pendingChoice && !state.actionMode && !state.hdConfig);
+      document.getElementById('btn-end-turn').disabled = !canManualEndTurn();
       document.getElementById('btn-draw').disabled = !canRequestDraw(state.activeSide);
       document.getElementById('btn-reset').disabled = state.phase !== 'GAME_OVER';
     }
@@ -3252,7 +3264,7 @@ padding: 1px !important;
       renderDrawDialog();
     }
 
-    document.getElementById('btn-end-turn').addEventListener('click', endTurn);
+    document.getElementById('btn-end-turn').addEventListener('click', () => { if (canManualEndTurn()) endTurn(); });
     document.getElementById('btn-draw').addEventListener('click', requestDraw);
     document.getElementById('btn-reset').addEventListener('click', ()=>{if(state.phase==='GAME_OVER' && (!net.room||net.side==='WHITE'))initNewGame(true);});
     document.getElementById('draw-accept').onclick=()=>resolveDraw(true);
@@ -3271,7 +3283,8 @@ padding: 1px !important;
       const locked=net.busy||net.clickPending||net.cleaning||!net.ready;
       document.getElementById('btn-reset').disabled=locked||net.side!=='WHITE'||state.phase!=='GAME_OVER';
       document.getElementById('btn-draw').disabled=locked||!canRequestDraw(net.side);
-      if(state.drawRequest){document.getElementById('btn-end-turn').disabled=true;return;}
+      document.getElementById('btn-end-turn').disabled=locked||actingSide()!==net.side||!canManualEndTurn();
+      if(state.drawRequest)return;
       if(state.phase==='CHOOSE_FIRST'){document.querySelectorAll('.first-move-btn').forEach(b=>b.disabled=net.busy||!net.ready||net.side!=='WHITE');return;}
       if(state.phase!=='SETUP')return;
       const ready=state.setupReady||{};
@@ -3280,7 +3293,7 @@ padding: 1px !important;
       document.querySelectorAll('.net-ready').forEach(b=>b.disabled=net.busy||!net.ready||b.dataset.side!==net.side||(!ready[net.side]&&state.selectedPicks[net.side].length!==MODES[state.modeKey].count));
       const start=document.getElementById('btn-start-deploy');if(start)start.disabled=net.busy||!net.ready||net.side!=='WHITE'||!ready.WHITE||!ready.BLACK||['WHITE','BLACK'].some(side=>state.selectedPicks[side].length!==MODES[state.modeKey].count);
     }
-    function netAllowed(e){if(!net.room)return true;if(net.busy||net.clickPending||net.cleaning||!net.ready)return false;const b=e.target.closest('button');if(state.drawRequest)return ['draw-accept','draw-reject'].includes(b?.id)&&net.side!==state.drawRequest.side;if(b?.id==='btn-reset')return state.phase==='GAME_OVER'&&net.side==='WHITE';if(b?.id==='btn-draw')return canRequestDraw(net.side);return actingSide()===net.side;}
+    function netAllowed(e){if(!net.room)return true;if(net.busy||net.clickPending||net.cleaning||!net.ready)return false;const b=e.target.closest('button');if(state.drawRequest)return ['draw-accept','draw-reject'].includes(b?.id)&&net.side!==state.drawRequest.side;if(b?.id==='btn-reset')return state.phase==='GAME_OVER'&&net.side==='WHITE';if(b?.id==='btn-draw')return canRequestDraw(net.side);if(b?.id==='btn-end-turn')return actingSide()===net.side&&canManualEndTurn();return actingSide()===net.side;}
     function mergeSetup(g,action,side){
       if(g.phase!=='SETUP')return false;
       g.setupReady ||= {WHITE:false,BLACK:false};g.setupEpoch ||= 0;
@@ -3301,7 +3314,7 @@ padding: 1px !important;
         else if(net.ready&&b.matches('.net-ready')&&b.dataset.side===net.side)a={kind:'ready',value:!state.setupReady?.[net.side],epoch};
         else if(net.ready&&b.id==='btn-start-deploy'&&net.side==='WHITE')a={kind:'start',epoch};
         if(a)publishGame(null,a);return;}
-      if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}},0);},true);
+      if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}else {updateOnlineControls();renderDrawDialog();}},0);},true);
     function freshSnapshot(game){const saved=packGame();try{unpackGame(game);initNewGame(true,true);return packGame();}finally{unpackGame(saved);}}
     function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
     async function clearDepartedGuest(){if(net.cleaning||net.busy||net.clickPending||net.side!=='WHITE'||!net.room)return;const ref=net.ref;net.cleaning=true;updateOnlineControls();try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r.white!==net.uid||!r.black||r.guestLive)return;return {...r,black:'',rev:r.rev+1,game:freshSnapshot(r.game)};},{applyLocally:false});if(net.ref===ref&&net.room&&result.snapshot.exists())applyRoom(result.snapshot.val());}catch(e){netStatus('게스트 퇴장 처리 실패: '+e.message);}finally{if(net.ref===ref&&net.room){net.cleaning=false;renderAll();}}}

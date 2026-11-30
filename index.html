@@ -1714,7 +1714,9 @@ padding: 1px !important;
         for (let dc = -2; dc <= 2; dc++) {
           if (dr === 0 && dc === 0) continue;
           if (Math.max(Math.abs(dr), Math.abs(dc)) > 2) continue;
-          if (!isHw && (dr === 0 || dc === 0)) continue;
+          const diagonal = Math.abs(dr) === Math.abs(dc);
+          const orthogonal = dr === 0 || dc === 0;
+          if (!diagonal && !(isHw && orthogonal)) continue;
           const nr = t.r + dr, nc = t.c + dc;
           if (!inBounds(nr, nc)) continue;
           const enemy = state.board[nr][nc].unit;
@@ -2398,7 +2400,7 @@ padding: 1px !important;
       if (!rq) return;
       const pickFromSide = (side) => {
         const list = side === 'WHITE' ? rq.listWhite : rq.listBlack;
-        return list.shift() || null;
+        return list[0] || null;
       };
 
       let nextUnit = pickFromSide(rq.currentSide);
@@ -2446,7 +2448,10 @@ padding: 1px !important;
         return;
       }
 
-      tile.unit = rq.currentUnit;
+      const list = rq.currentSide === 'WHITE' ? rq.listWhite : rq.listBlack;
+      const index = list.findIndex(u => u.uid === rq.currentUnit.uid);
+      if (index < 0) return;
+      tile.unit = list.splice(index, 1)[0];
       addLog(`${rq.currentUnit.name}(${rq.currentUnit.side})을 (${tile.r},${tile.c})에 재배치`);
       rq.currentSide = rq.currentSide === 'WHITE' ? 'BLACK' : 'WHITE';
       advanceRelocateTurn();
@@ -3002,12 +3007,19 @@ padding: 1px !important;
       const panel = document.getElementById('action-panel');
 
       if (state.phase === 'RELOCATE' && state.relocateQueue && state.relocateQueue.currentUnit) {
-        const cu = state.relocateQueue.currentUnit;
+        const rq = state.relocateQueue;
+        const cu = rq.currentUnit;
+        const list = rq.currentSide === 'WHITE' ? rq.listWhite : rq.listBlack;
         panel.innerHTML = `
           <h3>신세계 재배치 중</h3>
           <div class="kv">현재 배치할 기물: <strong>${cu.name} (${cu.code}, ${cu.side})</strong></div>
-          <div class="kv">허용된 빈 칸을 클릭하세요.</div>
+          <div class="kv">배치할 기물을 선택한 후 허용된 빈 칸을 클릭하세요.</div>
+          <div class="pick-grid">${list.map((u, i) => `<button class="pick-chip ${u.uid === cu.uid ? 'active' : ''}" data-relocate-index="${i}">${u.code}${u.code === 'TW' ? ` (${u.twRange})` : ''}</button>`).join('')}</div>
         `;
+        panel.querySelectorAll('[data-relocate-index]').forEach(b => b.addEventListener('click', () => {
+          const selected = list[Number(b.dataset.relocateIndex)];
+          if (selected) { rq.currentUnit = selected; renderAll(); }
+        }));
         return;
       }
 

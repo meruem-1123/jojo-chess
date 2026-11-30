@@ -845,7 +845,7 @@ padding: 1px !important;
       return false;
     }
 
-    function getBasicMoves(tile) {
+    function getBasicMoves(tile, moveTurn = state.turnNumber) {
       const unit = tile.unit;
       if (!unit) return [];
       if (isUnitMovementLocked(unit)) return [];
@@ -995,7 +995,7 @@ padding: 1px !important;
               }
             }
           }
-          if (unit.lastStraightMoveTurn !== state.turnNumber) {
+          if (unit.lastStraightMoveTurn !== moveTurn) {
             const diags = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
             for (const [ddr, ddc] of diags) {
               const nr = r + ddr, nc = c + ddc;
@@ -1116,7 +1116,7 @@ padding: 1px !important;
         }
       }
 
-      if (unit.blockedDirs && unit.blockedDirs.targetTurn === state.turnNumber && unit.blockedDirs.blockedSet) {
+      if (unit.blockedDirs && unit.blockedDirs.targetTurn === moveTurn && unit.blockedDirs.blockedSet) {
         result = result.filter(m => {
           const sdr = Math.sign(m.r - r);
           const sdc = Math.sign(m.c - c);
@@ -1649,6 +1649,22 @@ padding: 1px !important;
       return false;
     }
 
+    // Predict only the cooldown transition that actually occurs at the next own turn.
+    function cooldownReturnCodeAtTurnStart(unit) {
+      return unit.cooldownTurnsLeft === 1 && unit.returnTargetCode ? unit.returnTargetCode : null;
+    }
+
+    function getHdNextTurnDirections(tile) {
+      const unit = tile.unit;
+      const nextTurn = state.turnNumber + 1;
+      const code = cooldownReturnCodeAtTurnStart(unit) || unit.code;
+      const projected = { ...unit, code, name: STAND_SPECS[code].name };
+      const moves = getBasicMoves({ ...tile, unit: projected }, nextTurn);
+      const keys = [...new Set(moves.map(m => `${Math.sign(m.r - tile.r)},${Math.sign(m.c - tile.c)}`))];
+      // Preserve the existing fallback when no legal basic moves are available.
+      return { code, candidateKeys: keys.length ? keys : ALL_DIR_OPTIONS.map(d => d.key) };
+    }
+
     function getHdCandidateEnemies(hdUnit) {
       const t = findUnitTile(hdUnit.uid);
       if (!t) return [];
@@ -1894,13 +1910,13 @@ padding: 1px !important;
         return;
       } else if (match.mode === 'HD_LOCK') {
         const enemy = targetTile.unit;
-        const rawMoves = getBasicMoves(targetTile);
-        const moveDirKeys = Array.from(new Set(rawMoves.map(m => `${Math.sign(m.r - targetTile.r)},${Math.sign(m.c - targetTile.c)}`)));
-        const candidateKeys = moveDirKeys.length > 0 ? moveDirKeys : ALL_DIR_OPTIONS.map(d => d.key);
+        const { code: projectedCode, candidateKeys } = getHdNextTurnDirections(targetTile);
         state.hdConfig = {
           actorUid: actor.uid,
           targetCoord: { r: targetTile.r, c: targetTile.c },
           enemyName: enemy.name,
+          projectedCode,
+          currentCode: enemy.code,
           enemySide: enemy.side,
           candidateKeys,
           blockedDirKeys: []
@@ -2436,10 +2452,11 @@ padding: 1px !important;
           const u = state.board[r][c].unit;
           if (!u || u.side !== startingSide) continue;
           if (u.cooldownTurnsLeft > 0 && u.returnTargetCode) {
+            const returnCode = cooldownReturnCodeAtTurnStart(u);
             u.cooldownTurnsLeft -= 1;
-            if (u.cooldownTurnsLeft === 0) {
+            if (returnCode) {
               const prevName = u.name;
-              u.code = u.returnTargetCode;
+              u.code = returnCode;
               u.name = STAND_SPECS[u.code].name;
               u.returnTargetCode = null;
               addLog(`[자동 복귀] ${prevName} → ${u.name}(${u.code}) 복귀 (즉시 사용 가능)`);
@@ -2968,6 +2985,7 @@ padding: 1px !important;
 
         panel.innerHTML = `
           <h3>HD 안전장치 기입 — 제한 방향 선택 (${cfg.enemyName})</h3>
+          ${cfg.projectedCode && cfg.projectedCode !== cfg.currentCode ? `<div class="kv">${cfg.currentCode} → ${cfg.projectedCode} (다음 턴 복귀 예정) · 복귀 형태 기준</div>` : ''}
           <div class="kv">제한(이동 불가)할 방향을 클릭해 선택하세요.</div>
           <div class="controls" style="margin:8px 0;">${dirButtons}</div>
           <button id="btn-hd-confirm" class="primary">방향 제한 확정</button>

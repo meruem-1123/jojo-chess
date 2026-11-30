@@ -1258,7 +1258,7 @@ padding: 1px !important;
         fromTile.unit = null;
         toTile.unit = unit;
         addLog(`CR(${unit.side})이 (${fromTile.r},${fromTile.c}) → (${toTile.r},${toTile.c}) 이동 후 자동 턴 종료`);
-        resolveFloorOnLanding(toTile, unit);
+        if (resolveFloorOnLanding(toTile, unit)) return;
         state.selectedTile = null;
         state.legalMoves = [];
         endTurn();
@@ -1385,7 +1385,7 @@ padding: 1px !important;
         addLog(`${unit.name}(${unit.side}) (${fromTile.r},${fromTile.c}) → (${toTile.r},${toTile.c}) 이동`);
       }
 
-      resolveFloorOnLanding(toTile, unit);
+      if (resolveFloorOnLanding(toTile, unit)) return;
       if (state.phase === 'GAME_OVER' || state.phase === 'RELOCATE' || state.pendingChoice || state.actionMode) {
         renderAll();
         return;
@@ -1500,8 +1500,9 @@ padding: 1px !important;
         addLog(`C-M이 [우주왕복선] 도달 → MIH(메이드 인 헤븐) 진화! (진화 다음 내 턴부터 2턴 내 선언 필요) → 즉시 턴 종료`);
         state.selectedTile = null;
         state.legalMoves = [];
+        state.pendingChoice = null;
         endTurn();
-        return;
+        return true; // Landing already ended the turn; callers must stop.
       }
     }
 
@@ -1937,7 +1938,7 @@ padding: 1px !important;
         targetTile.unit = null;
         landTile.unit = pushedUnit;
         addLog(`C-M [중력 역전 밀치기] ${pushedUnit.name}을 (${landTile.r},${landTile.c})로 밀어냄`);
-        resolveFloorOnLanding(landTile, pushedUnit);
+        if (resolveFloorOnLanding(landTile, pushedUnit)) return;
         state.hasActedThisTurn = true;
       } else if (match.mode === 'WS_DISC1') {
         const victim = targetTile.unit;
@@ -2286,7 +2287,7 @@ padding: 1px !important;
       if (evUnit && !targetTile.unit) {
         targetTile.unit = evUnit;
         addLog(`${evUnit.name}(${evUnit.side})가 (${targetTile.r},${targetTile.c})로 회피 이동 완료`);
-        resolveFloorOnLanding(targetTile, evUnit);
+        if (resolveFloorOnLanding(targetTile, evUnit)) return;
       }
 
       const attacker = pc.attackerUnit;

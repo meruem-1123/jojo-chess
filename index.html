@@ -366,7 +366,7 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.7)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.9.4)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="topbar">
     <div class="status-strip">
       <span>페이즈: <strong id="ui-phase">-</strong></span>
@@ -435,7 +435,7 @@ padding: 1px !important;
       SC: { code: 'SC', name: '실버 체리엇', canAttack: false, moves: '상하좌우 최대 2칸 / 대기 시 대각선 1칸 기습 포획', note: '직선 이동 후 당일 대각선 기습 불가 / 최전선 도달 & 아군 GE 생존 시 CR 진화' },
       CR: { code: 'CR', name: '체리엇 레퀴엠', canAttack: false, moves: '8방향 1칸(양측 턴 공용 조작·이동 후 턴 종료)', note: '직접 포획 불가 / 피아식별 무관 가림막 반대 대칭 방향 포획 가능 / 파괴 시 화살 드롭' },
       GE: { code: 'GE', name: '골드 익스피리언스', canAttack: true, moves: '8방향 1칸', note: '이동 전 또는 이동 후 인접 8칸 빈 곳에 개구리 1개 설치 가능 / 화살 도달 시 GER 진화 가능' },
-      GER: { code: 'GER', name: '골드 익스피리언스 레퀴엠', canAttack: false, moves: '8방향 무제한', note: '진화 시 상대 +1점·개구리 소멸 / 완전 무적·밀치기/도약 차단·설치기물 무시' },
+      GER: { code: 'GER', name: '골드 익스피리언스 레퀴엠', canAttack: false, moves: '8방향 무제한, 턴당 최대 2회', note: '진화 시 상대 +1점·개구리 소멸 / 완전 무적 / 진실 도달 불가: 게임당 1회, 아군 1기물 다음 상대 턴 무적' },
       SP: { code: 'SP', name: '스타 플래티나', canAttack: true, moves: '상하좌우 최대 2칸', note: '최전선 도달 시 SP TW 진화' },
       SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화)' },
       KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 이동 전 또는 이동 후 인접 빈 칸 폭탄 설치(턴 종료) / 최전선 BTD 진화 가능' },
@@ -635,9 +635,15 @@ padding: 1px !important;
       return false;
     }
 
+    function gerProtected(unit) {
+      return !!unit && Number.isInteger(unit.gerProtectTurn) && unit.gerProtectTurn >= state.turnNumber;
+    }
+    function gerMoves(unit) { return unit.gerMoveTurn === state.turnNumber ? (unit.gerMoveCount || 0) : 0; }
+    function gerCanMove(unit) { return !!unit && unit.code === 'GER' && unit.side === state.activeSide && !isUnitMovementLocked(unit) && gerMoves(unit) < 2 && (!state.hasActedThisTurn || state.lastMovedUnitUid === unit.uid); }
+    function gerCanShield(unit) { return !!unit && unit.code === 'GER' && unit.side === state.activeSide && !unit.gerShieldUsed && !isUnitMovementLocked(unit) && (!state.hasActedThisTurn || state.lastMovedUnitUid === unit.uid) && state.board.flat().some(t=>t.unit && t.unit.side===unit.side && t.unit.uid!==unit.uid); }
     function isUnitAttackImmune(unit) {
       if (!unit) return false;
-      if (unit.code === 'GER' || unit.code === 'ZIPPER_START' || unit.code === 'MIH') return true;
+      if (gerProtected(unit) || unit.code === 'GER' || unit.code === 'ZIPPER_START' || unit.code === 'MIH') return true;
       if (unit.status && (unit.status.code === 'STRING_PRISON' || unit.status.code === 'DISC1')) return true;
       return false;
     }
@@ -729,7 +735,7 @@ padding: 1px !important;
 
     function canAttachStatus(unit, statusCode, ownerSide) {
       if (!unit) return false;
-      if (unit.code === 'HCD') return false;
+      if (unit.code === 'HCD' || unit.code === 'GER' || gerProtected(unit)) return false;
       if (unit.status !== null) return false;
       if (statusCode === 'OXYGEN') {
         for (let r = 0; r < 8; r++) {
@@ -1082,7 +1088,7 @@ padding: 1px !important;
             const mr = r + odr, mc = c + odc;
             if (!inBounds(mr, mc)) continue;
             const midTile = state.board[mr][mc];
-            if (midTile.unit && midTile.unit.code === 'GER') continue;
+            if (midTile.unit && (midTile.unit.code === 'GER' || gerProtected(midTile.unit))) continue;
 
             const midUnit = midTile.unit;
             const isMidAlly = midUnit && midUnit.side === side;
@@ -1222,6 +1228,7 @@ padding: 1px !important;
     function hasRemainingActionOnUnit(unit) {
       if (!unit) return false;
       if (unit.side !== state.activeSide && unit.code !== 'CR') return false;
+      if (unit.code === 'GER' && (gerCanMove(unit) || gerCanShield(unit))) return true;
       if (canConvertTwToShinbone(unit)) return true;
       if (canUsePostMoveAbility(unit)) return true;
       return false;
@@ -1236,7 +1243,7 @@ padding: 1px !important;
       if (unit && hasRemainingActionOnUnit(unit)) {
         const uTile = findUnitTile(unit.uid);
         state.selectedTile = uTile;
-        state.legalMoves = [];
+        state.legalMoves = gerCanMove(unit) && uTile ? getBasicMoves(uTile) : [];
         renderAll();
         return;
       }
@@ -1249,6 +1256,10 @@ padding: 1px !important;
     function executeMove(fromTile, moveObj) {
       const unit = fromTile.unit;
       const toTile = state.board[moveObj.r][moveObj.c];
+      if (unit.code === 'GER') {
+        if (!gerCanMove(unit)) return;
+        const count = gerMoves(unit); unit.gerMoveTurn = state.turnNumber; unit.gerMoveCount = count + 1;
+      }
 
       if (unit.status && unit.status.code === 'OXYGEN') {
         clearStatus(unit, '이동하여 칸 이탈');
@@ -1414,7 +1425,7 @@ padding: 1px !important;
       const floor = landingTile.floor;
       if (!floor || !landingTile.unit || landingTile.unit.uid !== movingUnit.uid) return;
 
-      if (movingUnit.code === 'GER' && floor.ownerSide !== movingUnit.side) {
+      if ((movingUnit.code === 'GER' || gerProtected(movingUnit)) && floor.ownerSide !== movingUnit.side) {
         addLog(`GER이 (${landingTile.r},${landingTile.c})의 상대 [${floor.name}] 무시`);
         return;
       }
@@ -1453,6 +1464,7 @@ padding: 1px !important;
             for (let c = 0; c < 8; c++) {
               const t = state.board[r][c];
               if (t.unit && t.unit.status && t.unit.status.code === 'DISC1' && t.unit.status.ownerSide === disc1OwnerSide) {
+                if (gerProtected(t.unit)) { addLog('진실 도달 불가: 디스크2 처치 무효'); clearStatus(t.unit, '디스크2 소모'); continue; }
                 t.unit.status = null;
                 const victim = removeUnitAt(t, '디스크2 원격 처치', true);
                 if (victim && victim.side !== movingUnit.side) growTwOnKill(movingUnit);
@@ -1618,7 +1630,7 @@ padding: 1px !important;
         if (!inBounds(tr,t.c)) break;
         const v=state.board[tr][t.c].unit;
         if (!v) continue;
-        if (mode==='TH_PULL' && v.side===u.side && v.uid!==u.uid) targets.push({r:tr,c:t.c,mode,label:'아군 견인 대상'});
+        if (mode==='TH_PULL' && v.side===u.side && v.uid!==u.uid && v.code!=='GER' && !gerProtected(v)) targets.push({r:tr,c:t.c,mode,label:'아군 견인 대상'});
         if (mode==='TH_DASH' && v.side!==u.side) {
           const rr=tr-fwd;
           if (inBounds(rr,t.c) && !state.board[rr][t.c].unit && state.board[rr][t.c].floor?.code!=='ZIPPER_DEST') targets.push({r:rr,c:t.c,mode,label:'상대 하방향 1칸 착지'});
@@ -1687,7 +1699,7 @@ padding: 1px !important;
           const nr = t.r + ddr * step, nc = t.c + ddc * step;
           if (!inBounds(nr, nc)) break;
           const enemy = state.board[nr][nc].unit;
-          if (enemy && enemy.side !== hdUnit.side) {
+          if (enemy && enemy.side !== hdUnit.side && enemy.code !== 'GER' && !gerProtected(enemy)) {
             list.push({ r: nr, c: nc, unit: enemy });
           }
         }
@@ -1760,6 +1772,12 @@ padding: 1px !important;
       if (!t || !t.unit || t.unit.side !== state.activeSide) return;
       const u = t.unit;
 
+      if (mode === 'GER_SHIELD') {
+        if (!gerCanShield(u)) return;
+        state.actionMode = mode; state.legalMoves = [];
+        state.specialTargets = state.board.flat().filter(x=>x.unit && x.unit.side===u.side && x.unit.uid!==u.uid).map(x=>({r:x.r,c:x.c,mode,label:'진실 도달 불가'}));
+        renderAll(); return;
+      }
       const abilityCodes = { HD_LOCK: ['HD'], PLACE_BOMB: ['KQ'], WR_OXY: ['WR', 'HW'], WS_DISC1: ['WS'], PLACE_ZIPPER: ['SF'] };
       if (abilityCodes[mode] && (!abilityCodes[mode].includes(u.code) || !canUseBeforeOrAfterMoveAbility(u))) return;
 
@@ -1816,7 +1834,7 @@ padding: 1px !important;
           const nr = t.r + dr, nc = t.c + dc;
           if (!inBounds(nr, nc)) continue;
           const cand = state.board[nr][nc].unit;
-          if (!cand || cand.status !== null || cand.code === 'GER' || cand.code === 'HCD') continue;
+          if (!cand || cand.status !== null || cand.code === 'GER' || gerProtected(cand) || cand.code === 'HCD') continue;
           const landing = computePushLanding(nr, nc, dr, dc);
           if (landing) {
             state.specialTargets.push({ r: nr, c: nc, mode, label: '밀치기 대상', pushDr: dr, pushDc: dc, landR: landing.r, landC: landing.c });
@@ -1874,6 +1892,14 @@ padding: 1px !important;
 
       if (!actor || !actorTile) return;
 
+      if (match.mode === 'GER_SHIELD') {
+        if (!gerCanShield(actor) || !targetTile.unit || targetTile.unit.side!==actor.side || targetTile.unit.uid===actor.uid) return;
+        actor.gerShieldUsed=true; targetTile.unit.gerProtectTurn=state.turnNumber+1;
+        state.hasActedThisTurn=true; state.lastMovedUnitUid=actor.uid;
+        state.actionMode=null; state.specialTargets=[];
+        addLog(`GER 진실 도달 불가: ${targetTile.unit.name} 다음 상대 턴까지 무적`);
+        finishActionAndMaybeEndTurn(actor); return;
+      }
       if (match.mode === 'PLACE_FROG') {
         placeFloor(targetTile, 'FROG', actor.side);
         state.hasActedThisTurn = true;
@@ -2177,6 +2203,9 @@ padding: 1px !important;
           uTile.floor = null;
           uTile.unit.code = 'GER';
           uTile.unit.name = STAND_SPECS.GER.name;
+          uTile.unit.gerShieldUsed = false;
+          uTile.unit.gerMoveTurn = state.turnNumber; uTile.unit.gerMoveCount = 1;
+          state.lastMovedUnitUid = uTile.unit.uid;
           const enemySide = pc.side === 'WHITE' ? 'BLACK' : 'WHITE';
           state.score[enemySide] += 1;
           for (let r = 0; r < 8; r++) {
@@ -2320,7 +2349,7 @@ padding: 1px !important;
           if (!inBounds(nr, nc)) break;
           const t = state.board[nr][nc];
 
-          if (t.unit && t.unit.code === 'GER') {
+          if (t.unit && (t.unit.code === 'GER' || gerProtected(t.unit))) {
             addLog(`GER이 (${nr},${nc})에서 폭풍을 차단!`);
             break;
           }
@@ -2820,7 +2849,7 @@ padding: 1px !important;
         }
       }
 
-      if (state.selectedTile && !state.hasActedThisTurn) {
+      if (state.actionMode !== 'GER_SHIELD' && state.selectedTile && (!state.hasActedThisTurn || gerCanMove(state.selectedTile.unit))) {
         const matches = state.legalMoves.filter(m => m.r === r && m.c === c);
         let match = matches[0];
         if (matches.length > 1 && state.selectedTile.unit?.code === 'KC') {
@@ -2835,13 +2864,16 @@ padding: 1px !important;
         }
       }
 
+      if (state.hasActedThisTurn && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER' && tile.unit?.uid !== state.lastMovedUnitUid) {
+        const g=findUnitTile(state.lastMovedUnitUid); state.selectedTile=g; state.actionMode=null; state.specialTargets=[]; state.legalMoves=gerCanMove(g.unit)?getBasicMoves(g):[]; renderAll(); return;
+      }
       state.selectedTile = tile;
       state.actionMode = null;
       state.specialTargets = [];
       state.hdConfig = null;
 
       const u = tile.unit;
-      const canControlUnit = u && !state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR');
+      const canControlUnit = u && ((!state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR')) || gerCanMove(u));
       if (canControlUnit) {
         state.legalMoves = getBasicMoves(tile);
       } else {
@@ -2903,6 +2935,7 @@ padding: 1px !important;
             uBox.className = `unit-box ${tile.unit.side}`;
             const portrait = document.createElement('img');
             portrait.className = 'unit-portrait';
+            if (gerProtected(tile.unit)) { portrait.style.outline='3px solid #ffd65a'; portrait.title='진실 도달 불가'; }
             portrait.src = `images/${tile.unit.code}.png`;
             portrait.alt = formatUnitDisplayLabel(tile.unit);
             portrait.onerror = () => { uBox.textContent = formatUnitDisplayLabel(tile.unit); };
@@ -2910,6 +2943,7 @@ padding: 1px !important;
             const count = tile.unit.code==='TW' ? tile.unit.twRange : tile.unit.code==='MIH' ? getMihRemainingOwnTurns() : null;
             if (count!==null) { const badge=document.createElement('span'); badge.className='unit-counter'; badge.textContent=count; uBox.appendChild(badge); }
             el.appendChild(uBox);
+            if (gerProtected(tile.unit)) { const b=document.createElement('div'); b.className='status-badge'; b.style.color='#ffd65a'; b.style.top='18%'; b.textContent='진실 도달 불가'; el.appendChild(b); }
 
             if (tile.unit.status) {
               const sBadge = document.createElement('div');
@@ -3098,12 +3132,16 @@ padding: 1px !important;
 
       const t = state.selectedTile;
       const u = t && t.unit ? t.unit : null;
-      if (state.phase !== 'PLAY' || !u || (u.side !== state.activeSide && u.code !== 'CR')) {
+      if (state.phase !== 'PLAY' || !u || (u.side !== state.activeSide && u.code !== 'CR') || (state.hasActedThisTurn && state.lastMovedUnitUid && state.lastMovedUnitUid !== u.uid && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER')) {
         panel.innerHTML = `<h3>기물 특수·진화 액션</h3><div class="kv">조작 가능한 기물을 선택하면 특수/진화 버튼이 나타납니다.</div>`;
         return;
       }
 
       const buttons = [];
+      if (u.code === 'GER') {
+        buttons.push(`<span class="kv">이동 ${gerMoves(u)}/2 · 진실 도달 불가 ${u.gerShieldUsed?'사용 완료':'사용 가능'}</span>`);
+        if (gerCanShield(u)) buttons.push(`<button id="act-ger-shield" class="warn">진실 도달 불가 (아군 선택)</button>`);
+      }
 
       if (u.code === 'STU' && u.side === state.activeSide && u.status && u.status.code === 'STRING_PRISON') {
         const appliedTurn = u.prisonAppliedTurn ?? -999;
@@ -3169,6 +3207,7 @@ padding: 1px !important;
         <div class="controls">${buttons.length ? buttons.join('') : '<span class="kv">사용 가능한 추가 액션이 없습니다.</span>'}</div>
       `;
 
+      if (panel.querySelector('#act-ger-shield')) panel.querySelector('#act-ger-shield').addEventListener('click', () => prepareSpecialAction('GER_SHIELD'));
       if (panel.querySelector('#act-stu-release')) panel.querySelector('#act-stu-release').addEventListener('click', () => releaseStuStringPrison(u.uid));
       if (panel.querySelector('#act-tw-bone')) panel.querySelector('#act-tw-bone').addEventListener('click', convertTwToShinboneNow);
       if (panel.querySelector('#act-tw-skip')) panel.querySelector('#act-tw-skip').addEventListener('click', skipTwShinboneConversion);

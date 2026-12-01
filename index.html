@@ -367,7 +367,7 @@ padding: 1px !important;
  .fx-world{border-radius:50%;background:radial-gradient(circle,#fff3d8 0%,#a58bd7 12%,#413067aa 34%,#11152b66 57%,transparent 72%);mask-image:radial-gradient(circle,#000 50%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 72%)} .fx-bullet{width:3%;aspect-ratio:2;border-radius:50%;background:#fff2ba;box-shadow:0 0 8px 3px #ffad38;z-index:8}.fx-zip{width:12%;z-index:8}.fx-zip svg{width:100%;display:block}.fx-disc{width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#252a37 0 12%,#d9f4ff 14%,#8eafce 30%,#f8fbff 55%,#a9c8e6 75%);box-shadow:0 0 10px #bceaff;z-index:8}</style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.3)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.4)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
 <div id="music-area" class="card" style="margin:8px;padding:8px"><button id="music-toggle" aria-expanded="false">♫ MUSIC</button><section id="music-panel" hidden style="padding:12px;max-width:480px"><div style="display:flex;justify-content:space-between"><strong>MUSIC PLAYER</strong><button id="music-close">닫기</button></div><p id="music-now" aria-live="polite"></p><div class="controls"><button id="music-prev">◀ 이전</button><button id="music-play">재생</button><button id="music-next">다음 ▶</button></div><label>BGM 볼륨 <input id="music-volume" type="range" min="0" max="100" value="30"> <span id="music-percent">30%</span></label><div><label><input id="music-mute" type="checkbox"> 개인 BGM 음소거</label></div><p id="music-status" aria-live="polite"></p><div id="music-list" style="display:grid;gap:5px"></div></section></div>
   <div class="topbar">
@@ -442,22 +442,22 @@ padding: 1px !important;
       TH: { code: 'TH', name: '더 핸드', canAttack: true, moves: '상하좌우 1칸', note: '이동 전 또는 이동 후 공간 삭제(상대 하방향 1칸 대시 / 아군 견인) 후 THC 전환 및 턴 종료' },
       THC: { code: 'THC', name: '더 핸드 쿨다운', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 TH 복귀' },
       SC: { code: 'SC', name: '실버 체리엇', canAttack: false, moves: '상하좌우 최대 2칸 / 대기 시 대각선 1칸 기습 포획', note: '직선 이동 후 당일 대각선 기습 불가 / 최전선 도달 & 아군 GE 생존 시 CR 진화' },
-      CR: { code: 'CR', name: '체리엇 레퀴엠', canAttack: false, moves: '8방향 1칸(양측 턴 공용 조작·이동 후 턴 종료)', note: '직접 포획 불가 / 피아식별 무관 가림막 반대 대칭 방향 포획 가능 / 파괴 시 화살 드롭' },
+      CR: { code: 'CR', name: '체리엇 레퀴엠', canAttack: true, moves: '8방향 1칸(양측 턴 공용 조작·이동 후 턴 종료)', note: '현재 턴 상대 기물 대각선 1칸 포획 / 피아식별 무관 가림막 반대 대칭 방향 포획 가능 / 파괴 시 화살 드롭' },
       GE: { code: 'GE', name: '골드 익스피리언스', canAttack: true, moves: '8방향 1칸', note: '이동 전 또는 이동 후 인접 8칸 빈 곳에 개구리 1개 설치 가능 / 화살 도달 시 GER 진화 가능' },
       GER: { code: 'GER', name: '골드 익스피리언스 레퀴엠', canAttack: false, moves: '8방향 무제한, 턴당 최대 2회', note: '진화 시 상대 +1점·개구리 소멸 / 완전 무적 / 진실 도달 불가: 게임당 1회, 아군 1기물 다음 상대 턴 무적' },
       SP: { code: 'SP', name: '스타 플래티나', canAttack: true, moves: '상하좌우 최대 2칸', note: '최전선 도달 시 SP TW 진화' },
-      SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화)' },
+      SPTW: { code: 'SPTW', name: '스타 플래티나 더 월드', canAttack: true, moves: '상하좌우 최대 2칸', note: '시간 정지 회피 1회(공격자 착지·피격기물 인접 8칸 선택 이동 후 SP 퇴화·회피 기물 다음 자기 턴 포획 불가)' },
       KQ: { code: 'KQ', name: '킬러 퀸', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '정면 1칸 상대 기물 시 하방 대각선만 이동 / 이동 전 또는 이동 후 인접 빈 칸 폭탄 설치(턴 종료) / 최전선 BTD 진화 가능' },
       BTD: { code: 'BTD', name: '바이츠 더 더스트', canAttack: true, moves: '대각선 4방향 최대 2칸', note: '현재 칸 써드 밤 설치 / 시간 역행 루프 시 KQ 복귀 및 재진화 불가' },
       SF: { code: 'SF', name: '스티키 핑거즈', canAttack: true, moves: '대각선 4방향 1칸', note: '기본 이동 전 또는 후 3칸 이내 빈 칸에 지퍼(도착) 설치 후 지퍼(출발) 전환 및 턴 종료' },
-      ZIPPER_START: { code: 'ZIPPER_START', name: '지퍼(출발)', canAttack: false, moves: '이동 불가(절대 무적)', note: '다음 아군 턴 시작 시 지퍼(도착)로 강제 귀환·SF 복귀·턴 종료' },
+      ZIPPER_START: { code: 'ZIPPER_START', name: '지퍼(출발)', canAttack: false, moves: '이동 불가(절대 무적)', note: '다음 아군 턴 시작 시 지퍼(도착)로 강제 귀환·SF 복귀 후 정상 턴 진행' },
       KC: { code: 'KC', name: '킹 크림슨', canAttack: true, moves: '나이트 행마(직선1+대각선1)', note: '중간 아군 도약, 직선→대각선 또는 대각선→직선 중간 상대 도약 포획 시 KCE 전환 및 턴 종료' },
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
       CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 전 또는 이동 후 HCD 진화 가능(턴 종료)' },
       HCD: { code: 'HCD', name: '힐링 크레이지 다이아몬드', canAttack: false, moves: '이동 불가(고정)', note: '상하 1칸 아군 보호·상대 폭탄 제거 / 턴 시작 시 CD 퇴화 가능(이후 재진화 불가)' },
       HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 8방향 최대 2칸 내 상대 기물 지정 및 제한 방향 선택(턴 종료) → HDW 전환' },
       HDW: { code: 'HDW', name: '헤븐즈 도어 라이팅', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '다다음 아군 턴 시작 시 HD 복귀' },
-      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '이동 전 또는 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2(턴 종료) / 정강이뼈 밟을 시 GB 진화' },
+      WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '이동 전 또는 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2(턴 종료, 진영당 한 쌍) / 정강이뼈 밟을 시 GB 진화' },
       P1: { code: 'P1', name: '피스톨즈 1', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P2: { code: 'P2', name: '피스톨즈 2', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
       P3: { code: 'P3', name: '피스톨즈 3', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
@@ -805,10 +805,16 @@ padding: 1px !important;
       }
     }
 
+    function wsHasDiscPair(side) {
+      return state.board.flat().some(t => (t.floor?.code === 'DISC2' && t.floor.ownerSide === side) || (t.unit?.status?.code === 'DISC1' && t.unit.status.ownerSide === side));
+    }
+    function captureRestricted(unit, turn=state.turnNumber) { return unit?.evadeNoCaptureTurn === turn; }
+    function controllingSide(unit) { return unit.code === 'CR' ? state.activeSide : unit.side; }
     function canAttachStatus(unit, statusCode, ownerSide) {
       if (!unit) return false;
       if (unit.code === 'HCD' || unit.code === 'GER' || gerProtected(unit)) return false;
       if (unit.status !== null) return false;
+      if (statusCode === 'DISC1' && wsHasDiscPair(ownerSide)) return false;
       if (statusCode === 'OXYGEN') {
         for (let r = 0; r < 8; r++) {
           for (let c = 0; c < 8; c++) {
@@ -935,13 +941,14 @@ padding: 1px !important;
       if (isUnitMovementLocked(unit)) return [];
 
       const { r, c } = tile;
-      const side = unit.side;
+      const side = controllingSide(unit);
       const fwd = forwardDir(side);
       const spec = STAND_SPECS[unit.code];
       let result = [];
 
       const canTargetEnemy = (targetTile, allowCapture, isDirectBasicMove = true) => {
-        if (!targetTile.unit || (targetTile.unit.side === side && targetTile.unit.code !== 'CR')) return false;
+        if (captureRestricted(unit, moveTurn)) return false;
+        if (!targetTile.unit || (targetTile.unit.side === side && (unit.code === 'CR' || targetTile.unit.code !== 'CR'))) return false;
         if (!allowCapture) return false;
         const enemy = targetTile.unit;
         if (isUnitAttackImmune(enemy)) return false;
@@ -1000,6 +1007,8 @@ padding: 1px !important;
             const t = state.board[nr][nc];
             if (canEnterEmpty(t)) {
               result.push({ r: nr, c: nc, type: 'cr_move' });
+            } else if (dr && dc && canTargetEnemy(t, true)) {
+              result.push({r:nr,c:nc,type:'capture'});
             }
           }
           break;
@@ -1210,6 +1219,7 @@ padding: 1px !important;
         });
       }
 
+      if (captureRestricted(unit, moveTurn)) result = result.filter(m => !m.type.includes('capture'));
       return result;
     }
 
@@ -1278,7 +1288,7 @@ padding: 1px !important;
       return null;
     }
 
-    function getAdjacentEvadeTilesForSptw(centerR, centerC) {
+    function getAdjacentEvadeTilesForSptw(centerR, centerC, vacatedTile=null) {
       const list = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
@@ -1286,7 +1296,7 @@ padding: 1px !important;
           const nr = centerR + dr, nc = centerC + dc;
           if (!inBounds(nr, nc)) continue;
           const t = state.board[nr][nc];
-          if (!t.unit && (!t.floor || t.floor.code !== 'ZIPPER_DEST')) {
+          if ((!t.unit || t === vacatedTile) && (!t.floor || t.floor.code !== 'ZIPPER_DEST')) {
             list.push({ r: nr, c: nc });
           }
         }
@@ -1331,6 +1341,7 @@ padding: 1px !important;
     function executeMove(fromTile, moveObj) {
       if(btdLock() && fromTile.unit?.uid!==btdLock())return;
       const unit = fromTile.unit;
+      if (!unit || (captureRestricted(unit) && moveObj.type.includes('capture'))) return;
       const toTile = state.board[moveObj.r][moveObj.c];
       state.fxMoveMeta={uid:unit.uid,from:{r:fromTile.r,c:fromTile.c},to:{r:toTile.r,c:toTile.c},path:moveObj.path||[]};
       if (unit.code === 'GER') {
@@ -1377,7 +1388,7 @@ padding: 1px !important;
       }
 
       const defender = toTile.unit;
-      const isCapture = Boolean(defender && (defender.side !== unit.side || (defender.code === 'CR' && canAttackCrFrom(fromTile.r, fromTile.c, toTile.r, toTile.c))));
+      const isCapture = Boolean(defender && (defender.side !== controllingSide(unit) || (unit.code !== 'CR' && defender.code === 'CR' && canAttackCrFrom(fromTile.r, fromTile.c, toTile.r, toTile.c))));
       if (defender && !isCapture) return;
 
       if (isCapture && defender.code === 'BTD' && hasThirdBombOnTile(toTile)) {
@@ -1397,10 +1408,10 @@ padding: 1px !important;
         }
       }
 
-      if (isCapture && defender.side !== unit.side) {
+      if (isCapture && defender.side !== controllingSide(unit)) {
         const defSide = defender.side;
         const stuUnit = findAdjacentStuForTile(toTile.r, toTile.c, defSide);
-        const sptwUnit = findAvailableSpTw(defSide);
+        const sptwUnit = getAdjacentEvadeTilesForSptw(toTile.r,toTile.c,fromTile).length ? findAvailableSpTw(defSide) : null;
         if (stuUnit || sptwUnit) {
           state.pendingChoice = {
             type: 'DEFENSE_CHOICE',
@@ -1428,7 +1439,7 @@ padding: 1px !important;
 
       if (isCapture) {
         soundEvent('capture',unit.code);
-        const frogBeforeMove = (defender.side !== unit.side && toTile.floor && toTile.floor.code === 'FROG' && toTile.floor.ownerSide === defender.side)
+        const frogBeforeMove = (defender.side !== controllingSide(unit) && toTile.floor && toTile.floor.code === 'FROG' && toTile.floor.ownerSide === defender.side)
           ? toTile.floor
           : null;
 
@@ -1461,9 +1472,10 @@ padding: 1px !important;
         removeUnitAt(toTile, '포획됨', false, true);
         toTile.unit = unit;
         maintainFieldAura();
-        if (defender.side !== unit.side) {
-          state.score[unit.side] += 1;
-          addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
+        const attackSide = controllingSide(unit);
+        if (defender.side !== attackSide) {
+          state.score[attackSide] += 1;
+          addLog(`${attackSide}가 ${defender.name}(${defender.side}) 포획 → ${attackSide} 1점 획득`);
           growTwOnKill(unit);
         } else {
           const enemySide = unit.side === 'WHITE' ? 'BLACK' : 'WHITE';
@@ -1522,7 +1534,7 @@ padding: 1px !important;
           addLog(`아군 [폭탄]을 밟아 폭탄만 제거되었습니다.`);
         } else {
           const sptw = findAvailableSpTw(movingUnit.side);
-          if (sptw) {
+          if (sptw && getAdjacentEvadeTilesForSptw(landingTile.r,landingTile.c).length) {
             state.pendingChoice = {
               type: 'BOMB_SPTW_CHOICE',
               defenderSide: movingUnit.side,
@@ -1832,6 +1844,7 @@ padding: 1px !important;
     }
 
     function getWsDisc1Targets(wsUnit) {
+      if (wsHasDiscPair(wsUnit.side)) return [];
       const t = findUnitTile(wsUnit.uid);
       if (!t) return [];
       const fwd = forwardDir(wsUnit.side);
@@ -2063,8 +2076,8 @@ padding: 1px !important;
         state.hasActedThisTurn = true;
       } else if (match.mode === 'WS_DISC1') {
         const victim = targetTile.unit;
+        if (!victim || !getWsDisc1Targets(actor).some(t=>t.r===targetTile.r&&t.c===targetTile.c) || !attachStatus(victim, 'DISC1', actor.side)) return;
         state.fxDiscMeta={uid:victim.uid,r:actorTile.r,c:actorTile.c};
-        attachStatus(victim, 'DISC1', actor.side);
         soundEvent('ability',actor.code,'ws_disc');
         state.actionMode = 'WS_DISC2';
         state.specialTargets = [];
@@ -2265,6 +2278,21 @@ padding: 1px !important;
       const pc = state.pendingChoice;
       if (!pc) return;
 
+      if (pc.type === 'BOMB_SPTW_CHOICE') {
+        const t=state.board[pc.targetCoord.r][pc.targetCoord.c], u=t.unit;
+        const candidates=getAdjacentEvadeTilesForSptw(t.r,t.c);
+        const sp=findUnitTile(pc.sptwUid)?.unit;
+        state.pendingChoice=null; t.floor=null;
+        if(choiceType==='SPTW' && u && sp && candidates.length) {
+          sp.sptwUsed=true; sp.code='SP'; sp.name=STAND_SPECS.SP.name; sp.neverEvolveAgain=true;
+          t.unit=null;
+          state.pendingChoice={type:'SPTW_EVADE_TILE_CHOICE',defenderSide:pc.defenderSide,evadingUnit:u,attackerUnit:null,candidateTiles:candidates};
+          state.specialTargets=candidates.map(x=>({...x,mode:'SPTW_EVADE',label:'회피 착지 선택'}));
+          addLog('SP TW [시간 정지 회피] 발동! 폭탄 회피'); renderAll(); return;
+        }
+        if(u){state.fxBombMeta={uid:u.uid,r:t.r,c:t.c}; removeUnitAt(t,'폭탄 폭사',true);}
+        state.hasActedThisTurn=true; finishActionAndMaybeEndTurn(null); return;
+      }
       if (pc.type === 'BTD_EVOLVE_CHOICE') {
         const uTile = findUnitTile(pc.unitUid);
         state.pendingChoice = null;
@@ -2361,7 +2389,8 @@ padding: 1px !important;
 
         if (choiceType === 'SPTW') {
           const evadingUnit = defender;
-          const evadeCandidates = getAdjacentEvadeTilesForSptw(toTile.r, toTile.c);
+          const evadeCandidates = getAdjacentEvadeTilesForSptw(toTile.r, toTile.c, fromTile);
+          if (!evadeCandidates.length || !evadingUnit) { finalizeMoveExecution(fromTile,toTile,attacker,defender,true,pc.moveObj); return; }
 
           const sptwTile = findUnitTile(pc.sptwUid);
           if (sptwTile && sptwTile.unit) {
@@ -2411,10 +2440,12 @@ padding: 1px !important;
       if (!hit) return;
 
       const evUnit = pc.evadingUnit;
+      state.pendingChoice=null; state.specialTargets=[];
       if (evUnit && !targetTile.unit) {
         targetTile.unit = evUnit;
+        evUnit.evadeNoCaptureTurn = state.turnNumber + (evUnit.side === state.activeSide ? 2 : 1);
         addLog(`${evUnit.name}(${evUnit.side})가 (${targetTile.r},${targetTile.c})로 회피 이동 완료`);
-        if (resolveFloorOnLanding(targetTile, evUnit)) return;
+        if (resolveFloorOnLanding(targetTile, evUnit) || state.pendingChoice || state.phase!=='PLAY') { renderAll(); return; }
       }
 
       const attacker = pc.attackerUnit;
@@ -2490,6 +2521,13 @@ padding: 1px !important;
       state.score[enemySide] += 1;
       state.mihState = null;
       addLog(`우주 일순 종료 → MIH 제거 및 ${enemySide} 1점 획득`);
+      for (const side of ['WHITE','BLACK']) {
+        const tiles=state.board.flat();
+        const hasFloor=tiles.some(t=>t.floor?.code==='DISC2'&&t.floor.ownerSide===side);
+        const hasVictim=tiles.some(t=>t.unit?.status?.code==='DISC1'&&t.unit.status.ownerSide===side);
+        if (!hasFloor) for(const t of tiles) if(t.unit?.status?.code==='DISC1'&&t.unit.status.ownerSide===side) clearStatus(t.unit,'디스크2 소멸');
+        if (!hasVictim) for(const t of tiles) if(t.floor?.code==='DISC2'&&t.floor.ownerSide===side) t.floor=null;
+      }
       evaluateTurnEnd(); if(state.phase==='GAME_OVER')return;
 
       const liftedWhite = [];
@@ -2616,9 +2654,7 @@ padding: 1px !important;
             u.name = STAND_SPECS.SF.name;
             u.zipperDestCoord = null;
             destTile.unit = u;
-            addLog(`지퍼(출발) → (${destTile.r},${destTile.c}) 강제 귀환 및 SF 복귀 → 자동 턴 종료`);
-            endTurn();
-            return;
+            addLog(`지퍼(출발) → (${destTile.r},${destTile.c}) 강제 귀환 및 SF 복귀 → 정상 턴 진행`);
           }
         }
       }
@@ -2758,6 +2794,7 @@ padding: 1px !important;
 
       addLog(`턴 종료 → ${state.activeSide} 턴 시작`);
       processTurnStartAutoEffects(state.activeSide);
+      if(state.phase==='PLAY') evaluateTurnEnd();
       renderAll();
     }
 
@@ -3067,6 +3104,7 @@ padding: 1px !important;
             el.appendChild(uBox);
             if (gerProtected(tile.unit)) { const b=document.createElement('div'); b.className='status-badge'; b.style.color='#ffd65a'; b.style.top='18%'; b.textContent='진실 도달 불가'; el.appendChild(b); }
 
+            if (captureRestricted(tile.unit)) { const b=document.createElement('div'); b.className='status-badge'; b.style.top='35%'; b.style.color='#ffd080'; b.textContent='공격 제한'; el.appendChild(b); }
             if (tile.unit.status) {
               const sBadge = document.createElement('div');
               sBadge.className = 'status-badge';
@@ -3215,6 +3253,11 @@ padding: 1px !important;
 
       if (state.pendingChoice) {
         const pc = state.pendingChoice;
+        if (pc.type === 'BOMB_SPTW_CHOICE') {
+          panel.innerHTML='<h3>폭탄 피격 — 시간 정지 회피</h3><button id="bomb-evade">시간 정지</button> <button id="bomb-decline">사용 안 함</button>';
+          panel.querySelector('#bomb-evade').onclick=()=>resolvePendingChoice('SPTW');
+          panel.querySelector('#bomb-decline').onclick=()=>resolvePendingChoice('NONE'); return;
+        }
         if (pc.type === 'SPTW_EVADE_TILE_CHOICE') {
           panel.innerHTML = `
             <h3>SP TW 회피 칸 선택 (${pc.defenderSide})</h3>

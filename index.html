@@ -367,7 +367,7 @@ padding: 1px !important;
  .fx-world{border-radius:50%;background:radial-gradient(circle,#fff3d8 0%,#a58bd7 12%,#413067aa 34%,#11152b66 57%,transparent 72%);mask-image:radial-gradient(circle,#000 50%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 72%)} .fx-bullet{width:3%;aspect-ratio:2;border-radius:50%;background:#fff2ba;box-shadow:0 0 8px 3px #ffad38;z-index:8}.fx-zip{width:12%;z-index:8}.fx-zip svg{width:100%;display:block}.fx-disc{width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#252a37 0 12%,#d9f4ff 14%,#8eafce 30%,#f8fbff 55%,#a9c8e6 75%);box-shadow:0 0 10px #bceaff;z-index:8}</style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.2)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.3)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
 <div id="music-area" class="card" style="margin:8px;padding:8px"><button id="music-toggle" aria-expanded="false">♫ MUSIC</button><section id="music-panel" hidden style="padding:12px;max-width:480px"><div style="display:flex;justify-content:space-between"><strong>MUSIC PLAYER</strong><button id="music-close">닫기</button></div><p id="music-now" aria-live="polite"></p><div class="controls"><button id="music-prev">◀ 이전</button><button id="music-play">재생</button><button id="music-next">다음 ▶</button></div><label>BGM 볼륨 <input id="music-volume" type="range" min="0" max="100" value="30"> <span id="music-percent">30%</span></label><div><label><input id="music-mute" type="checkbox"> 개인 BGM 음소거</label></div><p id="music-status" aria-live="polite"></p><div id="music-list" style="display:grid;gap:5px"></div></section></div>
   <div class="topbar">
@@ -404,6 +404,12 @@ padding: 1px !important;
     </div>
   </div>
 
+  <dialog id="kc-route-dialog" aria-labelledby="kc-route-title" style="background:#202632;color:#f1f3f8;border:1px solid #657087;border-radius:14px;padding:20px;width:min(420px,90vw);max-height:85vh;overflow:auto">
+    <h2 id="kc-route-title" style="margin:0 0 8px;font-size:20px">KC 이동 경로 선택</h2>
+    <p>이동할 경로를 선택해 주세요.</p><div id="kc-route-options"></div>
+    <button id="kc-route-cancel" type="button" style="width:100%;margin-top:8px">취소</button>
+  </dialog>
+  <style>#kc-route-dialog::backdrop{background:#000a}</style>
   <script>
     const MODES = {
       BEGINNER: { label: '초급 (5기물)', count: 5, goal: 3 },
@@ -1177,16 +1183,18 @@ padding: 1px !important;
               }
             }
           }
-          // Additional diagonal-first enemy jump captures.
+          // Diagonal-first routes: empty, allied jump, or enemy capture.
           for (const dr of [-1,1]) for (const dc of [-1,1]) {
             const mr=r+dr, mc=c+dc;
             if (!inBounds(mr,mc)) continue;
             const mid=state.board[mr][mc];
-            if (!mid.unit || mid.unit.side === side || !canTargetEnemy(mid,true,false)) continue;
+            if (mid.unit && (mid.unit.code === 'GER' || gerProtected(mid.unit))) continue;
+            const enemy = mid.unit && mid.unit.side !== side;
+            if (enemy && !canTargetEnemy(mid,true,false)) continue;
             for (const [er,ec] of [[dr,0],[0,dc]]) {
               const fr=mr+er, fc=mc+ec;
               if (!inBounds(fr,fc) || !canEnterEmpty(state.board[fr][fc])) continue;
-              result.push({r:fr,c:fc,type:'kc_jump_capture',midR:mr,midC:mc});
+              result.push({r:fr,c:fc,type:enemy?'kc_jump_capture':mid.unit?'kc_jump_ally':'move',midR:mr,midC:mc});
             }
           }
           result.sort((a,b)=>Number(b.type==='kc_jump_capture')-Number(a.type==='kc_jump_capture'));
@@ -2898,6 +2906,38 @@ padding: 1px !important;
       renderAll();
     }
 
+    let kcRouteContext = null;
+    function closeKcRoutes() {
+      kcRouteContext = null;
+      const d=document.getElementById('kc-route-dialog');
+      if(d.open)d.close();
+    }
+    function openKcRoutes(tile,matches) {
+      const d=document.getElementById('kc-route-dialog');
+      const list=document.getElementById('kc-route-options');
+      kcRouteContext={uid:tile.unit.uid,r:tile.r,c:tile.c,turn:state.turnNumber,room:net.room,rev:net.rev};
+      list.replaceChildren();
+      const direction=(dr,dc)=>{if(net.room&&net.side==='BLACK'){dr=-dr;dc=-dc;}return (dr<0?'상':dr>0?'하':'')+(dc<0?'좌':dc>0?'우':'');};
+      matches.forEach(m=>{
+        const b=document.createElement('button'); b.type='button';
+        const capture=m.type==='kc_jump_capture';
+        b.style.cssText='display:block;width:100%;text-align:left;padding:12px;margin:8px 0;white-space:normal;border:1px solid '+(capture?'#ff6868':'#62c99a');
+        const title=document.createElement('strong'); title.textContent=capture?'시간 삭제 도약 포획 (+1점 · KCE)':m.type==='kc_jump_ally'?'아군 도약 (KC 유지)':'일반 이동 (KC 유지)';
+        const detail=document.createElement('div'); detail.textContent=direction(m.midR-tile.r,m.midC-tile.c)+' → '+direction(m.r-m.midR,m.c-m.midC)+' · 경유 ('+m.midR+','+m.midC+') → ('+m.r+','+m.c+')';
+        b.append(title,detail); b.onclick=()=>{
+          const ctx=kcRouteContext; closeKcRoutes();
+          if(!ctx||ctx.room!==net.room||ctx.rev!==net.rev||ctx.turn!==state.turnNumber||state.phase!=='PLAY'||state.pendingChoice||state.drawRequest||state.hasActedThisTurn||(net.room&&actingSide()!==net.side))return;
+          const from=state.board[ctx.r][ctx.c];
+          if(from.unit?.uid!==ctx.uid||from.unit.code!=='KC'||from.unit.side!==state.activeSide)return;
+          const valid=getBasicMoves(from).find(x=>x.r===m.r&&x.c===m.c&&x.midR===m.midR&&x.midC===m.midC&&x.type===m.type);
+          if(valid)executeMove(from,valid);
+        }; list.append(b);
+      });
+      d.showModal(); document.getElementById('kc-route-cancel').focus();
+    }
+    document.getElementById('kc-route-cancel').onclick=closeKcRoutes;
+    document.getElementById('kc-route-dialog').addEventListener('cancel',e=>{e.preventDefault();closeKcRoutes();});
+
     function handleTileClick(r, c) {
       const tile = state.board[r][c];
       if (state.phase === 'DEPLOY_PLACE') {
@@ -2937,10 +2977,8 @@ padding: 1px !important;
         const matches = state.legalMoves.filter(m => m.r === r && m.c === c);
         let match = matches[0];
         if (matches.length > 1 && state.selectedTile.unit?.code === 'KC') {
-          const options = matches.map((m,i)=>`${i+1}. ${m.type==='kc_jump_capture' ? `포획 (${m.midR},${m.midC})` : '일반 이동'}`).join('\n');
-          const choice = window.prompt('KC 이동 경로 선택 (번호 입력)\n'+options,'1');
-          if (choice===null || !Number.isInteger(Number(choice)) || !matches[Number(choice)-1]) return;
-          match=matches[Number(choice)-1];
+          openKcRoutes(state.selectedTile, matches);
+          return;
         }
         if (match) {
           executeMove(state.selectedTile, match);
@@ -3433,7 +3471,7 @@ padding: 1px !important;
       if(action.kind==='start'&&side==='WHITE'&&['WHITE','BLACK'].every(x=>g.setupReady[x]&&g.selectedPicks[x].length===limit)){g.goalScore=MODES[g.modeKey].goal;g.deployQueue={WHITE:[...g.selectedPicks.WHITE],BLACK:[...g.selectedPicks.BLACK]};g.deploySide=g.firstDeployer;g.selectedDeployCode=g.deployQueue[g.deploySide][0]||null;g.phase='DEPLOY_PLACE';return true;}
       return false;
     }
-    document.addEventListener('click',e=>{if(!net.room&&state.drawRequest&&!e.target.closest('#draw-dialog')){if(e.target.closest('.layout,.topbar')){e.preventDefault();e.stopImmediatePropagation();}return;}if(!net.room||!e.target.closest('.layout,.topbar,#draw-dialog'))return;const b=e.target.closest('button');
+    document.addEventListener('click',e=>{if(!net.room&&state.drawRequest&&!e.target.closest('#draw-dialog')){if(e.target.closest('.layout,.topbar')){e.preventDefault();e.stopImmediatePropagation();}return;}if(!net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const b=e.target.closest('button');
       if(state.phase==='SETUP'){e.preventDefault();e.stopImmediatePropagation();if(!b||b.disabled||net.busy||net.cleaning)return;let a;const epoch=state.setupEpoch||0;
         if(b.matches('.mode-btn')&&net.side==='WHITE')a={kind:'mode',value:b.dataset.mode};
         else if(b.matches('.first-dep-btn')&&net.side==='WHITE')a={kind:'first',value:b.dataset.side};
@@ -3443,10 +3481,10 @@ padding: 1px !important;
         if(a)publishGame(null,a);return;}
       if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const beforePhase=state.phase;soundBatch=[];const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;flushSound(beforePhase);const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}else {updateOnlineControls();renderDrawDialog();}},0);},true);
     function freshSnapshot(game){const saved=packGame();try{unpackGame(game);initNewGame(true,true);return packGame();}finally{unpackGame(saved);}}
-    function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;musicExit();net.musicOffsetUnsub?.();soundEpoch++;pendingAudio.length=0;soundRoom=null;soundSeen.clear();net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
+    function localExit(message){closeKcRoutes();net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;musicExit();net.musicOffsetUnsub?.();soundEpoch++;pendingAudio.length=0;soundRoom=null;soundSeen.clear();net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
     async function clearDepartedGuest(){if(net.cleaning||net.busy||net.clickPending||net.side!=='WHITE'||!net.room)return;const ref=net.ref;net.cleaning=true;updateOnlineControls();try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r.white!==net.uid||!r.black||r.guestLive)return;return {...r,black:'',rev:r.rev+1,game:freshSnapshot(r.game)};},{applyLocally:false});if(net.ref===ref&&net.room&&result.snapshot.exists())applyRoom(result.snapshot.val());}catch(e){netStatus('게스트 퇴장 처리 실패: '+e.message);}finally{if(net.ref===ref&&net.room){net.cleaning=false;renderAll();}}}
     async function publishGame(after,action){if(net.busy||net.cleaning||!net.room)return;const ref=net.ref,side=net.side,uid=net.uid,base=net.rev,guest=net.guest;net.busy=true;updateOnlineControls();renderDrawDialog();let error='';try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r[side==='WHITE'?'white':'black']!==uid||r.black!==guest|| (r.black&&!r.guestLive))return;if(action){const g=decodeGame(r.game);if(!mergeSetup(g,action,side))return;return {...r,rev:r.rev+1,game:packGame(g)};}if(r.rev!==base||!r.black)return;return {...r,rev:base+1,game:after};},{applyLocally:false});if(net.ref!==ref||!net.room)return;if(result.snapshot.exists())applyRoom(result.snapshot.val());else localExit('방이 삭제되었습니다.');if(!result.committed)error='동기화 충돌: 다시 시도해 줘.';}catch(e){if(net.ref===ref&&net.last)unpackGame(net.last);error='전송 실패: '+e.message;}finally{if(net.ref===ref&&net.room){net.busy=false;if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}renderAll();if(error)netStatus(error);if(net.departed)clearDepartedGuest();}}}
-    function applyRoom(r){if(!net.room)return;if(!r){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(r.rev<net.rev)return;if(net.side==='BLACK'&&(r.black!==net.uid||!r.guestLive)){localExit('방에서 연결이 종료되었습니다.');return;}net.guest=r.black;net.departed=!!r.black&&!r.guestLive;net.ready=!!r.black&&!!r.guestLive;net.rev=r.rev;net.last=r.game;unpackGame(r.game);receiveSounds();state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(net.ready?'2/2 접속 중':'1/2 접속 중 · 빈자리 1명')+' · '+(net.departed?'게스트 퇴장 · 초기화 중':!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':state.phase==='GAME_OVER'?'게임 종료 · 호스트 새 게임 대기':state.drawRequest?'무승부 응답 대기':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));if(net.departed)clearDepartedGuest();}
+    function applyRoom(r){if(!net.room)return;if(r&&r.rev!==net.rev)closeKcRoutes();if(!r){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(r.rev<net.rev)return;if(net.side==='BLACK'&&(r.black!==net.uid||!r.guestLive)){localExit('방에서 연결이 종료되었습니다.');return;}net.guest=r.black;net.departed=!!r.black&&!r.guestLive;net.ready=!!r.black&&!!r.guestLive;net.rev=r.rev;net.last=r.game;unpackGame(r.game);receiveSounds();state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(net.ready?'2/2 접속 중':'1/2 접속 중 · 빈자리 1명')+' · '+(net.departed?'게스트 퇴장 · 초기화 중':!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':state.phase==='GAME_OVER'?'게임 종료 · 호스트 새 게임 대기':state.drawRequest?'무승부 응답 대기':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));if(net.departed)clearDepartedGuest();}
     async function connectOnline(create){if(net.room)return;const btns=document.querySelectorAll('#net-create,#net-join');btns.forEach(b=>b.disabled=true);try{const app=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');const auth=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');const db=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js');const a=app.getApps().length?app.getApp():app.initializeApp({apiKey:'AIzaSyCQqEfo67MFQLEn1X0uBh62JSpIObmmeis',authDomain:'jojo-chess-e9a21.firebaseapp.com',projectId:'jojo-chess-e9a21',storageBucket:'jojo-chess-e9a21.firebasestorage.app',messagingSenderId:'89027737049',appId:'1:89027737049:web:4c7f7b1d4e1bdbba1955c8',databaseURL:'https://jojo-chess-e9a21-default-rtdb.asia-southeast1.firebasedatabase.app/'});const au=auth.getAuth(a);await au.authStateReady();net.uid=(au.currentUser|| (await auth.signInAnonymously(au)).user).uid;net.api=db;const database=db.getDatabase(a);let code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):document.getElementById('net-code').value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code))throw Error('8자리 방 코드를 입력해');const ref=db.ref(database,'rooms/'+code);let r;if(create){initNewGame();r={white:net.uid,black:'',rev:0,game:packGame(),music:{track:0,playing:true,volume:30,position:0,at:Date.now()}};await db.set(ref,r);net.side='WHITE';}else{const initial=await db.get(ref);if(!initial.exists())throw Error('방을 찾을 수 없어: 방 코드를 확인해');const existing=initial.val();if(existing.white===net.uid||existing.black)throw Error('이미 두 명이 참가한 방이야');const result=await db.runTransaction(ref,x=>{if(x===null)return null;if(x.white===net.uid||x.black)return;return {...x,black:net.uid,guestLive:true};},{applyLocally:false});if(!result.committed||!result.snapshot.exists())throw Error('방 참가 충돌: 다시 참가해 줘');r=result.snapshot.val();net.side=r.white===net.uid?'WHITE':'BLACK';}const disconnectRef=net.side==='WHITE'?ref:db.child(ref,'guestLive');net.disconnect=db.onDisconnect(disconnectRef);await net.disconnect.remove();net.room=code;net.ref=ref;net.rev=0;net.pending=null;document.getElementById('net-code').value=code;document.getElementById('net-leave').disabled=false;musicEnter(r);net.musicOffsetUnsub=db.onValue(db.ref(database,'.info/serverTimeOffset'),s=>{musicOffset=Number(s.val())||0;});applyRoom(r);net.unsubscribe=db.onValue(ref,s=>{if(!s.exists()){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}const incoming=s.val();musicEnter(incoming);if(incoming.rev===net.rev&&incoming.game===net.last&&incoming.black===net.guest&&!!incoming.guestLive===net.ready)return;if(!net.busy&&!net.clickPending)applyRoom(incoming);else net.pending=incoming;},e=>netStatus(e.message));let wasConnected=false;net.connectionUnsub=db.onValue(db.ref(database,'.info/connected'),snap=>{if(snap.val()){wasConnected=true;}else if(wasConnected&&net.room===code){localExit('연결 종료 · 방에서 나왔습니다.');}});}catch(e){netStatus('연결 실패: '+e.message);}finally{btns.forEach(b=>b.disabled=!!net.room);}}
     async function leaveOnline(manualDelete=false){if(!net.room||net.busy||net.clickPending||net.cleaning)return;if(manualDelete&&(net.side!=='WHITE'||state.phase!=='SETUP'))return;if(!confirm(net.side==='WHITE'?'방을 삭제하고 나갈까요?':'방에서 나갈까요? 현재 대전은 초기화됩니다.'))return;const ref=net.ref;try{if(net.side==='WHITE')await net.api.remove(ref);else await net.api.remove(net.api.child(ref,'guestLive'));await net.disconnect.cancel();if(net.room&&net.ref===ref)localExit('로컬 대전');}catch(e){netStatus('퇴장 실패: '+e.message);}}
     document.getElementById('net-create').onclick=()=>connectOnline(true);document.getElementById('net-join').onclick=()=>connectOnline(false);document.getElementById('net-leave').onclick=()=>leaveOnline();document.getElementById('net-delete').onclick=()=>leaveOnline(true);
@@ -3456,7 +3494,7 @@ padding: 1px !important;
     enabledInput.checked=soundEnabled;volumeInput.value=Math.round(soundVolume*100);
     function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';if(sfxGain)sfxGain.gain.value=soundEnabled?soundVolume:0;if(!soundEnabled){soundEpoch++;pendingAudio.length=0;for(const a of playingSounds){try{a.stop();}catch(e){}}playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
     enabledInput.onchange=volumeInput.oninput=updateSoundSettings;updateSoundSettings();
-    document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
+    document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
 
     // BGM uses a streaming media element, never decodeAudioData.
     const musicTracks = [{"file": "01_spin.mp3", "title": "Spin"}, {"file": "02_great days.mp3", "title": "Great Days"}, {"file": "03_last train home.mp3", "title": "Last Train Home"}, {"file": "04_jotaro theme.mp3", "title": "Jotaro Theme"}, {"file": "05_giorno theme.mp3", "title": "Giorno Theme"}, {"file": "06_nella cerniera.mp3", "title": "Nella Cerniera"}];

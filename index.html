@@ -366,7 +366,7 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.9.4)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.9.5)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="topbar">
     <div class="status-strip">
       <span>페이즈: <strong id="ui-phase">-</strong></span>
@@ -1386,7 +1386,9 @@ padding: 1px !important;
           addLog(`${unit.side}가 ${defender.name}(${defender.side}) 포획 → ${unit.side} 1점 획득`);
           growTwOnKill(unit);
         } else {
-          addLog('아군 CR 희생 → 점수 및 TW 성장 없음');
+          const enemySide = unit.side === 'WHITE' ? 'BLACK' : 'WHITE';
+          state.score[enemySide] += 1;
+          addLog(`아군 CR 희생 → ${enemySide} 1점 획득 (TW 성장 없음)`);
         }
       } else {
         fromTile.unit = null;

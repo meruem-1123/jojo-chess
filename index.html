@@ -366,7 +366,7 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.10.0)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.10.1)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
   <div class="topbar">
     <div class="status-strip">
@@ -533,23 +533,31 @@ padding: 1px !important;
     try { soundEnabled = localStorage.getItem('stand-sfx-enabled') !== 'false'; soundVolume = Number(localStorage.getItem('stand-sfx-volume') ?? 70)/100; } catch(e) {}
     const soundFiles = new Map(), playingSounds = new Set();
     function soundEvent(type, code='', file='') { soundBatch.push({type,code:code.toLowerCase(),file}); }
+    let sfxContext=null, sfxGain=null, soundEpoch=0, summonToken=0;
+    function unlockSfx(){
+      try {
+        if(!sfxContext){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return; sfxContext=new AC();sfxGain=sfxContext.createGain();sfxGain.gain.value=soundEnabled?soundVolume:0;sfxGain.connect(sfxContext.destination);}
+        if(sfxContext.state!=='running')sfxContext.resume().catch(()=>{});
+      }catch(e){}
+    }
+    for(const event of ['pointerdown','touchend','click','keydown'])document.addEventListener(event,unlockSfx,{capture:true,passive:true});
     async function soundPlay(file, fallback='', summon=false) {
       if (!soundEnabled || !file) return;
-      const token = summon ? ++summonToken : summonToken;
-      for (const name of [...new Set([file,fallback].filter(Boolean))]) {
-        try {
-          if (!soundFiles.has(name)) soundFiles.set(name, fetch('sounds/'+name+'.mp3').then(r=>{if(!r.ok)throw Error('missing');return r.blob();}).then(b=>{if(!b.size || b.type.includes('html'))throw Error('missing');return URL.createObjectURL(b);}).catch(()=>null));
-          const url=await soundFiles.get(name); if(!url)continue;
-          if(!soundEnabled || (summon && token!==summonToken))return;
-          const a=new Audio(url); a.volume=soundVolume; playingSounds.add(a);
-          if(summon) summonAudio=a;
-          a.onended=a.onerror=()=>playingSounds.delete(a);
-          try { await a.play(); return; } catch(e) { playingSounds.delete(a); }
-        } catch(e) {}
+      unlockSfx(); if(!sfxContext||!sfxGain)return;
+      const token=summon?++summonToken:summonToken, epoch=soundEpoch;
+      for(const name of [...new Set([file,fallback].filter(Boolean))]){
+        try{
+          if(!soundFiles.has(name))soundFiles.set(name,fetch('sounds/'+name+'.mp3').then(r=>{if(!r.ok)throw Error('missing');return r.arrayBuffer();}).then(b=>sfxContext.decodeAudioData(b)).catch(()=>null));
+          const buffer=await soundFiles.get(name);if(!buffer)continue;
+          if(!soundEnabled||epoch!==soundEpoch||(summon&&token!==summonToken)||sfxContext.state!=='running')return;
+          const source=sfxContext.createBufferSource();source.buffer=buffer;source.connect(sfxGain);playingSounds.add(source);
+          if(summon)summonAudio=source;
+          source.onended=()=>{playingSounds.delete(source);source.disconnect();if(summonAudio===source)summonAudio=null;};
+          try{source.start();return;}catch(e){playingSounds.delete(source);source.disconnect();}
+        }catch(e){}
       }
     }
-    let summonToken=0;
-    function stopSummon(){summonToken++;if(summonAudio){summonAudio.pause();playingSounds.delete(summonAudio);summonAudio=null;}}
+    function stopSummon(){summonToken++;if(summonAudio){try{summonAudio.stop();}catch(e){}playingSounds.delete(summonAudio);summonAudio=null;}}
     function playSoundEvents(events){
       if(!events.length)return;stopSummon();
       const rank={move:1,capture:2,ability:3,evolution:4};
@@ -3430,7 +3438,7 @@ padding: 1px !important;
 
     const enabledInput=document.getElementById('sfx-enabled'), volumeInput=document.getElementById('sfx-volume');
     enabledInput.checked=soundEnabled;volumeInput.value=Math.round(soundVolume*100);
-    function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';for(const a of playingSounds){a.volume=soundVolume;if(!soundEnabled)a.pause();}if(!soundEnabled){stopSummon();playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
+    function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';if(sfxGain)sfxGain.gain.value=soundEnabled?soundVolume:0;if(!soundEnabled){soundEpoch++;stopSummon();for(const a of playingSounds){try{a.stop();}catch(e){}}playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
     enabledInput.onchange=volumeInput.oninput=updateSoundSettings;updateSoundSettings();
     document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
     initNewGame();

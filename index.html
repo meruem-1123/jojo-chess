@@ -366,7 +366,7 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.10.1)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.10.2)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
   <div class="topbar">
     <div class="status-strip">
@@ -529,37 +529,43 @@ padding: 1px !important;
 
     // Audio events are part of the existing snapshot, not separate database writes.
     let soundBatch = [], soundSeen = new Set(), soundRoom = null;
-    let soundEnabled = true, soundVolume = .7, summonAudio = null;
+    let soundEnabled = true, soundVolume = .7;
     try { soundEnabled = localStorage.getItem('stand-sfx-enabled') !== 'false'; soundVolume = Number(localStorage.getItem('stand-sfx-volume') ?? 70)/100; } catch(e) {}
     const soundFiles = new Map(), playingSounds = new Set();
+    const pendingAudio = [];
+    function drainAudio(){
+      if(!sfxContext || sfxContext.state!=='running')return;
+      for(const item of pendingAudio.splice(0)){
+        if(!soundEnabled || item.epoch!==soundEpoch || Date.now()-item.at>8000)continue;
+        try{const source=sfxContext.createBufferSource();source.buffer=item.buffer;source.connect(sfxGain);playingSounds.add(source);source.onended=()=>{playingSounds.delete(source);source.disconnect();};source.start();}catch(e){}
+      }
+    }
     function soundEvent(type, code='', file='') { soundBatch.push({type,code:code.toLowerCase(),file}); }
-    let sfxContext=null, sfxGain=null, soundEpoch=0, summonToken=0;
+    let sfxContext=null, sfxGain=null, soundEpoch=0;
     function unlockSfx(){
       try {
-        if(!sfxContext){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return; sfxContext=new AC();sfxGain=sfxContext.createGain();sfxGain.gain.value=soundEnabled?soundVolume:0;sfxGain.connect(sfxContext.destination);}
-        if(sfxContext.state!=='running')sfxContext.resume().catch(()=>{});
+        if(!sfxContext){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return; sfxContext=new AC();sfxGain=sfxContext.createGain();sfxGain.gain.value=soundEnabled?soundVolume:0;sfxGain.connect(sfxContext.destination);sfxContext.addEventListener('statechange',drainAudio);}
+        if(sfxContext.state!=='running')sfxContext.resume().then(drainAudio).catch(()=>{});else drainAudio();
       }catch(e){}
     }
     for(const event of ['pointerdown','touchend','click','keydown'])document.addEventListener(event,unlockSfx,{capture:true,passive:true});
-    async function soundPlay(file, fallback='', summon=false) {
+    async function soundPlay(file, fallback='') {
       if (!soundEnabled || !file) return;
       unlockSfx(); if(!sfxContext||!sfxGain)return;
-      const token=summon?++summonToken:summonToken, epoch=soundEpoch;
+      const epoch=soundEpoch;
       for(const name of [...new Set([file,fallback].filter(Boolean))]){
         try{
           if(!soundFiles.has(name))soundFiles.set(name,fetch('sounds/'+name+'.mp3').then(r=>{if(!r.ok)throw Error('missing');return r.arrayBuffer();}).then(b=>sfxContext.decodeAudioData(b)).catch(()=>null));
           const buffer=await soundFiles.get(name);if(!buffer)continue;
-          if(!soundEnabled||epoch!==soundEpoch||(summon&&token!==summonToken)||sfxContext.state!=='running')return;
-          const source=sfxContext.createBufferSource();source.buffer=buffer;source.connect(sfxGain);playingSounds.add(source);
-          if(summon)summonAudio=source;
-          source.onended=()=>{playingSounds.delete(source);source.disconnect();if(summonAudio===source)summonAudio=null;};
-          try{source.start();return;}catch(e){playingSounds.delete(source);source.disconnect();}
+          if(!soundEnabled||epoch!==soundEpoch)return;
+          pendingAudio.push({buffer,epoch,at:Date.now()});
+          while(pendingAudio.length>32)pendingAudio.shift();
+          drainAudio();return;
         }catch(e){}
       }
     }
-    function stopSummon(){summonToken++;if(summonAudio){try{summonAudio.stop();}catch(e){}playingSounds.delete(summonAudio);summonAudio=null;}}
     function playSoundEvents(events){
-      if(!events.length)return;stopSummon();
+      if(!events.length)return;
       const rank={move:1,capture:2,ability:3,evolution:4};
       const max=Math.max(0,...events.map(e=>rank[e.type]||0));
       for(const e of events.filter(e=>e.type==='end'||rank[e.type]===max)){
@@ -2937,7 +2943,6 @@ padding: 1px !important;
       if (state.hasActedThisTurn && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER' && tile.unit?.uid !== state.lastMovedUnitUid) {
         const g=findUnitTile(state.lastMovedUnitUid); state.selectedTile=g; state.actionMode=null; state.specialTargets=[]; state.legalMoves=gerCanMove(g.unit)?getBasicMoves(g):[]; renderAll(); return;
       }
-      const previousSelection=state.selectedTile?.unit?.uid;
       state.selectedTile = tile;
       state.actionMode = null;
       state.specialTargets = [];
@@ -2947,7 +2952,6 @@ padding: 1px !important;
       const canControlUnit = u && ((!state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR')) || gerCanMove(u));
       if (canControlUnit) {
         state.legalMoves = getBasicMoves(tile);
-        if(u.side===state.activeSide && u.uid!==previousSelection && (state.legalMoves.length || hasAvailableSpecialAbility(u))){stopSummon();soundPlay(u.code.toLowerCase()+'_summon','summon',true);}
       } else {
         state.legalMoves = [];
       }
@@ -3427,7 +3431,7 @@ padding: 1px !important;
         if(a)publishGame(null,a);return;}
       if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const beforePhase=state.phase;soundBatch=[];const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;flushSound(beforePhase);const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}else {updateOnlineControls();renderDrawDialog();}},0);},true);
     function freshSnapshot(game){const saved=packGame();try{unpackGame(game);initNewGame(true,true);return packGame();}finally{unpackGame(saved);}}
-    function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;soundRoom=null;soundSeen.clear();net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
+    function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;soundEpoch++;pendingAudio.length=0;soundRoom=null;soundSeen.clear();net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
     async function clearDepartedGuest(){if(net.cleaning||net.busy||net.clickPending||net.side!=='WHITE'||!net.room)return;const ref=net.ref;net.cleaning=true;updateOnlineControls();try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r.white!==net.uid||!r.black||r.guestLive)return;return {...r,black:'',rev:r.rev+1,game:freshSnapshot(r.game)};},{applyLocally:false});if(net.ref===ref&&net.room&&result.snapshot.exists())applyRoom(result.snapshot.val());}catch(e){netStatus('게스트 퇴장 처리 실패: '+e.message);}finally{if(net.ref===ref&&net.room){net.cleaning=false;renderAll();}}}
     async function publishGame(after,action){if(net.busy||net.cleaning||!net.room)return;const ref=net.ref,side=net.side,uid=net.uid,base=net.rev,guest=net.guest;net.busy=true;updateOnlineControls();renderDrawDialog();let error='';try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r[side==='WHITE'?'white':'black']!==uid||r.black!==guest|| (r.black&&!r.guestLive))return;if(action){const g=decodeGame(r.game);if(!mergeSetup(g,action,side))return;return {...r,rev:r.rev+1,game:packGame(g)};}if(r.rev!==base||!r.black)return;return {...r,rev:base+1,game:after};},{applyLocally:false});if(net.ref!==ref||!net.room)return;if(result.snapshot.exists())applyRoom(result.snapshot.val());else localExit('방이 삭제되었습니다.');if(!result.committed)error='동기화 충돌: 다시 시도해 줘.';}catch(e){if(net.ref===ref&&net.last)unpackGame(net.last);error='전송 실패: '+e.message;}finally{if(net.ref===ref&&net.room){net.busy=false;if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}renderAll();if(error)netStatus(error);if(net.departed)clearDepartedGuest();}}}
     function applyRoom(r){if(!net.room)return;if(!r){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(r.rev<net.rev)return;if(net.side==='BLACK'&&(r.black!==net.uid||!r.guestLive)){localExit('방에서 연결이 종료되었습니다.');return;}net.guest=r.black;net.departed=!!r.black&&!r.guestLive;net.ready=!!r.black&&!!r.guestLive;net.rev=r.rev;net.last=r.game;unpackGame(r.game);receiveSounds();state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(net.ready?'2/2 접속 중':'1/2 접속 중 · 빈자리 1명')+' · '+(net.departed?'게스트 퇴장 · 초기화 중':!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':state.phase==='GAME_OVER'?'게임 종료 · 호스트 새 게임 대기':state.drawRequest?'무승부 응답 대기':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));if(net.departed)clearDepartedGuest();}
@@ -3438,7 +3442,7 @@ padding: 1px !important;
 
     const enabledInput=document.getElementById('sfx-enabled'), volumeInput=document.getElementById('sfx-volume');
     enabledInput.checked=soundEnabled;volumeInput.value=Math.round(soundVolume*100);
-    function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';if(sfxGain)sfxGain.gain.value=soundEnabled?soundVolume:0;if(!soundEnabled){soundEpoch++;stopSummon();for(const a of playingSounds){try{a.stop();}catch(e){}}playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
+    function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';if(sfxGain)sfxGain.gain.value=soundEnabled?soundVolume:0;if(!soundEnabled){soundEpoch++;pendingAudio.length=0;for(const a of playingSounds){try{a.stop();}catch(e){}}playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
     enabledInput.onchange=volumeInput.oninput=updateSoundSettings;updateSoundSettings();
     document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
     initNewGame();

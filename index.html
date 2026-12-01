@@ -366,7 +366,8 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.9.5)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.10.0)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+  <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
   <div class="topbar">
     <div class="status-strip">
       <span>페이즈: <strong id="ui-phase">-</strong></span>
@@ -526,7 +527,56 @@ padding: 1px !important;
       return b;
     }
 
+    // Audio events are part of the existing snapshot, not separate database writes.
+    let soundBatch = [], soundSeen = new Set(), soundRoom = null;
+    let soundEnabled = true, soundVolume = .7, summonAudio = null;
+    try { soundEnabled = localStorage.getItem('stand-sfx-enabled') !== 'false'; soundVolume = Number(localStorage.getItem('stand-sfx-volume') ?? 70)/100; } catch(e) {}
+    const soundFiles = new Map(), playingSounds = new Set();
+    function soundEvent(type, code='', file='') { soundBatch.push({type,code:code.toLowerCase(),file}); }
+    async function soundPlay(file, fallback='', summon=false) {
+      if (!soundEnabled || !file) return;
+      const token = summon ? ++summonToken : summonToken;
+      for (const name of [...new Set([file,fallback].filter(Boolean))]) {
+        try {
+          if (!soundFiles.has(name)) soundFiles.set(name, fetch('sounds/'+name+'.mp3').then(r=>{if(!r.ok)throw Error('missing');return r.blob();}).then(b=>{if(!b.size || b.type.includes('html'))throw Error('missing');return URL.createObjectURL(b);}).catch(()=>null));
+          const url=await soundFiles.get(name); if(!url)continue;
+          if(!soundEnabled || (summon && token!==summonToken))return;
+          const a=new Audio(url); a.volume=soundVolume; playingSounds.add(a);
+          if(summon) summonAudio=a;
+          a.onended=a.onerror=()=>playingSounds.delete(a);
+          try { await a.play(); return; } catch(e) { playingSounds.delete(a); }
+        } catch(e) {}
+      }
+    }
+    let summonToken=0;
+    function stopSummon(){summonToken++;if(summonAudio){summonAudio.pause();playingSounds.delete(summonAudio);summonAudio=null;}}
+    function playSoundEvents(events){
+      if(!events.length)return;stopSummon();
+      const rank={move:1,capture:2,ability:3,evolution:4};
+      const max=Math.max(0,...events.map(e=>rank[e.type]||0));
+      for(const e of events.filter(e=>e.type==='end'||rank[e.type]===max)){
+        if(e.type==='capture'){soundPlay('capture');if(e.code)soundPlay(e.code+'_capture');}
+        else if(e.type==='evolution')soundPlay(e.code+'_evolution','summon');
+        else if(e.type==='ability')soundPlay(e.file||e.code+'_ability','ability');
+        else if(e.type==='move')soundPlay(e.code?e.code+'_move':'move','move');
+        else if(e.type==='end')soundPlay('game_end');
+      }
+    }
+    function flushSound(beforePhase){
+      if(beforePhase!=='GAME_OVER' && state.phase==='GAME_OVER')soundEvent('end');
+      if(!soundBatch.length)return;
+      const events=soundBatch; soundBatch=[];
+      if(net.room){state.soundEvents ||= [];state.soundEvents.push({id:crypto.randomUUID(),events});state.soundEvents=state.soundEvents.slice(-24);}
+      else playSoundEvents(events);
+    }
+    function receiveSounds(){
+      const batches=state.soundEvents||[];
+      if(soundRoom!==net.room){soundRoom=net.room;soundSeen=new Set(batches.map(b=>b.id));return;}
+      for(const b of batches)if(!soundSeen.has(b.id)){soundSeen.add(b.id);playSoundEvents(b.events);}
+      if(soundSeen.size>200)soundSeen=new Set(batches.map(b=>b.id));
+    }
     function addLog(msg) {
+      for(const [prefix,type,code,file] of [["WS가 [정강이뼈]와 융합", "evolution", "GB", ""], ["C-M이 [우주왕복선] 도달", "evolution", "MIH", ""], ["SC 최전선 도달 &", "evolution", "CR", ""], ["SP 최전선 도달 →", "evolution", "SPTW", ""], ["ST 최전선 도달 →", "evolution", "STU", ""], ["GB 최전선 도달 →", "evolution", "CM", ""], ["CD가 HCD로 진화", "evolution", "HCD", ""], ["WR이 HW로 각성", "evolution", "HW", ""], ["KQ가 BTD로 진화", "evolution", "BTD", ""], ["GE가 GER로 진화", "evolution", "GER", ""], ["[써드 밤] 발동!", "ability", "BTD", "btd_rewind"], ["[시간 역행 루프]", "ability", "BTD", "btd_rewind"], ["상대 [폭탄] 발동!", "ability", "KQ", "kq_explosion"], ["GER 진실 도달 불가:", "ability", "GER", "ger_zero"], ["SF가 (", "ability", "SF", "sf_zipper"], ["TH [공간 삭제", "ability", "TH", "th_erase"], ["C-M [중력 역전", "ability", "CM", "cm_gravity"], ["HD [안전장치 기입]", "ability", "HD", "hd_lock"], ["STU [실의 결계] 발동", "ability", "STU", "stu_string"], ["SP TW [시간 정지 회피] 발동", "ability", "SPTW", "sptw_stop"], ["[우주 일순 폭풍] 발동!", "ability", "MIH", "mih_storm"], ["BTD가 현재 칸", "ability", "BTD", "btd_bomb"], ["TW 선택으로", "ability", "TW", "tw_shinbone"], ["[디스크2] 회수 성공", "capture", "", ""], ["지퍼(출발) →", "ability", "SF", "sf_zipper"]])if(msg.startsWith(prefix))soundEvent(type,code,file);
       const prefix = `[T${state.turnNumber}/${state.activeSide}] `;
       state.logs.unshift(prefix + msg);
       if (state.logs.length > 200) state.logs.pop();
@@ -1266,6 +1316,7 @@ padding: 1px !important;
       }
 
       if (moveObj.type === 'cr_move') {
+        soundEvent('move','CR');
         fromTile.unit = null;
         toTile.unit = unit;
         addLog(`CR(${unit.side})이 (${fromTile.r},${fromTile.c}) → (${toTile.r},${toTile.c}) 이동 후 자동 턴 종료`);
@@ -1282,6 +1333,7 @@ padding: 1px !important;
         fromTile.unit = null;
         toTile.unit = unit;
         if (midEnemy) {
+          soundEvent('capture','KC');
           removeUnitAt(midTile, '시간 삭제 도약', false);
           state.score[unit.side] += 1;
           addLog(`KC [시간 삭제 도약] ${midEnemy.name}(${midEnemy.side}) 제거 → ${unit.side} 1점 획득`);
@@ -1348,6 +1400,7 @@ padding: 1px !important;
       }
 
       if (isCapture) {
+        soundEvent('capture',unit.code);
         const frogBeforeMove = (defender.side !== unit.side && toTile.floor && toTile.floor.code === 'FROG' && toTile.floor.ownerSide === defender.side)
           ? toTile.floor
           : null;
@@ -1393,6 +1446,7 @@ padding: 1px !important;
       } else {
         fromTile.unit = null;
         toTile.unit = unit;
+        soundEvent('move',unit.code);
         addLog(`${unit.name}(${unit.side}) (${fromTile.r},${fromTile.c}) → (${toTile.r},${toTile.c}) 이동`);
       }
 
@@ -1419,6 +1473,7 @@ padding: 1px !important;
     function growTwOnKill(unit) {
       if (unit.code !== 'TW' || unit.twRange >= 3) return;
       unit.twRange += 1;
+      if(unit.twRange===3)soundEvent('evolution','TW');
       if (unit.twRange === 2) unit.twReachedTwoThisTurn = true;
       addLog(`TW 성장 → 직선 ${unit.twRange}칸 / 대각선 ${Math.max(1,unit.twRange-1)}칸`);
     }
@@ -1904,10 +1959,12 @@ padding: 1px !important;
       }
       if (match.mode === 'PLACE_FROG') {
         placeFloor(targetTile, 'FROG', actor.side);
+        soundEvent('ability',actor.code,'ge_frog');
         state.hasActedThisTurn = true;
         state.postAbilityUsedThisTurn = true;
       } else if (match.mode === 'PLACE_BOMB') {
         placeFloor(targetTile, 'BOMB', actor.side);
+        soundEvent('ability',actor.code,'kq_bomb');
         state.hasActedThisTurn = true;
         state.postAbilityUsedThisTurn = true;
       } else if (match.mode === 'PLACE_ZIPPER') {
@@ -1979,6 +2036,7 @@ padding: 1px !important;
       } else if (match.mode === 'WS_DISC1') {
         const victim = targetTile.unit;
         attachStatus(victim, 'DISC1', actor.side);
+        soundEvent('ability',actor.code,'ws_disc');
         state.actionMode = 'WS_DISC2';
         state.specialTargets = [];
         for (const [odr, odc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
@@ -1996,6 +2054,7 @@ padding: 1px !important;
       } else if (match.mode === 'WR_OXY') {
         const victim = targetTile.unit;
         attachStatus(victim, 'OXYGEN', actor.side, { stage: 2, name: '과산소2' });
+        soundEvent('ability',actor.code,'wr_oxygen');
         state.hasActedThisTurn = true;
         state.postAbilityUsedThisTurn = true;
       }
@@ -2742,6 +2801,7 @@ padding: 1px !important;
       state.relocateQueue = null;
       state.board = createEmptyBoard();
       state.logs = [];
+      state.soundEvents = [];
       addLog('새 게임 준비를 시작했습니다.');
       if (!silent) renderAll();
     }
@@ -2869,6 +2929,7 @@ padding: 1px !important;
       if (state.hasActedThisTurn && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER' && tile.unit?.uid !== state.lastMovedUnitUid) {
         const g=findUnitTile(state.lastMovedUnitUid); state.selectedTile=g; state.actionMode=null; state.specialTargets=[]; state.legalMoves=gerCanMove(g.unit)?getBasicMoves(g):[]; renderAll(); return;
       }
+      const previousSelection=state.selectedTile?.unit?.uid;
       state.selectedTile = tile;
       state.actionMode = null;
       state.specialTargets = [];
@@ -2878,6 +2939,7 @@ padding: 1px !important;
       const canControlUnit = u && ((!state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR')) || gerCanMove(u));
       if (canControlUnit) {
         state.legalMoves = getBasicMoves(tile);
+        if(u.side===state.activeSide && u.uid!==previousSelection && (state.legalMoves.length || hasAvailableSpecialAbility(u))){stopSummon();soundPlay(u.code.toLowerCase()+'_summon','summon',true);}
       } else {
         state.legalMoves = [];
       }
@@ -3355,17 +3417,22 @@ padding: 1px !important;
         else if(net.ready&&b.matches('.net-ready')&&b.dataset.side===net.side)a={kind:'ready',value:!state.setupReady?.[net.side],epoch};
         else if(net.ready&&b.id==='btn-start-deploy'&&net.side==='WHITE')a={kind:'start',epoch};
         if(a)publishGame(null,a);return;}
-      if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}else {updateOnlineControls();renderDrawDialog();}},0);},true);
+      if(!netAllowed(e)){e.preventDefault();e.stopImmediatePropagation();return;}const before=packGame();const beforePhase=state.phase;soundBatch=[];const room=net.room;const ref=net.ref;net.clickPending=true;setTimeout(()=>{net.clickPending=false;if(net.room!==room||net.ref!==ref)return;flushSound(beforePhase);const after=packGame();if(before!==after)publishGame(after);else if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}else {updateOnlineControls();renderDrawDialog();}},0);},true);
     function freshSnapshot(game){const saved=packGame();try{unpackGame(game);initNewGame(true,true);return packGame();}finally{unpackGame(saved);}}
-    function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
+    function localExit(message){net.unsubscribe?.();net.connectionUnsub?.();net.unsubscribe=null;net.connectionUnsub=null;net.room=null;soundRoom=null;soundSeen.clear();net.side=null;net.ready=false;net.busy=false;net.cleaning=false;net.clickPending=false;net.pending=null;net.last=null;net.rev=0;document.getElementById('net-create').disabled=false;document.getElementById('net-join').disabled=false;document.getElementById('net-leave').disabled=true;initNewGame();netStatus(message);}
     async function clearDepartedGuest(){if(net.cleaning||net.busy||net.clickPending||net.side!=='WHITE'||!net.room)return;const ref=net.ref;net.cleaning=true;updateOnlineControls();try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r.white!==net.uid||!r.black||r.guestLive)return;return {...r,black:'',rev:r.rev+1,game:freshSnapshot(r.game)};},{applyLocally:false});if(net.ref===ref&&net.room&&result.snapshot.exists())applyRoom(result.snapshot.val());}catch(e){netStatus('게스트 퇴장 처리 실패: '+e.message);}finally{if(net.ref===ref&&net.room){net.cleaning=false;renderAll();}}}
     async function publishGame(after,action){if(net.busy||net.cleaning||!net.room)return;const ref=net.ref,side=net.side,uid=net.uid,base=net.rev,guest=net.guest;net.busy=true;updateOnlineControls();renderDrawDialog();let error='';try{await net.api.get(ref);const result=await net.api.runTransaction(ref,r=>{if(!r||r[side==='WHITE'?'white':'black']!==uid||r.black!==guest|| (r.black&&!r.guestLive))return;if(action){const g=decodeGame(r.game);if(!mergeSetup(g,action,side))return;return {...r,rev:r.rev+1,game:packGame(g)};}if(r.rev!==base||!r.black)return;return {...r,rev:base+1,game:after};},{applyLocally:false});if(net.ref!==ref||!net.room)return;if(result.snapshot.exists())applyRoom(result.snapshot.val());else localExit('방이 삭제되었습니다.');if(!result.committed)error='동기화 충돌: 다시 시도해 줘.';}catch(e){if(net.ref===ref&&net.last)unpackGame(net.last);error='전송 실패: '+e.message;}finally{if(net.ref===ref&&net.room){net.busy=false;if(net.pending){const r=net.pending;net.pending=null;applyRoom(r);}renderAll();if(error)netStatus(error);if(net.departed)clearDepartedGuest();}}}
-    function applyRoom(r){if(!net.room)return;if(!r){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(r.rev<net.rev)return;if(net.side==='BLACK'&&(r.black!==net.uid||!r.guestLive)){localExit('방에서 연결이 종료되었습니다.');return;}net.guest=r.black;net.departed=!!r.black&&!r.guestLive;net.ready=!!r.black&&!!r.guestLive;net.rev=r.rev;net.last=r.game;unpackGame(r.game);state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(net.ready?'2/2 접속 중':'1/2 접속 중 · 빈자리 1명')+' · '+(net.departed?'게스트 퇴장 · 초기화 중':!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':state.phase==='GAME_OVER'?'게임 종료 · 호스트 새 게임 대기':state.drawRequest?'무승부 응답 대기':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));if(net.departed)clearDepartedGuest();}
+    function applyRoom(r){if(!net.room)return;if(!r){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(r.rev<net.rev)return;if(net.side==='BLACK'&&(r.black!==net.uid||!r.guestLive)){localExit('방에서 연결이 종료되었습니다.');return;}net.guest=r.black;net.departed=!!r.black&&!r.guestLive;net.ready=!!r.black&&!!r.guestLive;net.rev=r.rev;net.last=r.game;unpackGame(r.game);receiveSounds();state.setupReady ||= {WHITE:false,BLACK:false};renderAll();netStatus('방 '+net.room+' · '+net.side+' · '+(net.ready?'2/2 접속 중':'1/2 접속 중 · 빈자리 1명')+' · '+(net.departed?'게스트 퇴장 · 초기화 중':!net.ready?'친구 참가 대기':state.phase==='SETUP'?'기물 선택 중':state.phase==='GAME_OVER'?'게임 종료 · 호스트 새 게임 대기':state.drawRequest?'무승부 응답 대기':actingSide()===net.side?'내 행동 차례':'상대 행동 대기'));if(net.departed)clearDepartedGuest();}
     async function connectOnline(create){if(net.room)return;const btns=document.querySelectorAll('#net-create,#net-join');btns.forEach(b=>b.disabled=true);try{const app=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');const auth=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');const db=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js');const a=app.getApps().length?app.getApp():app.initializeApp({apiKey:'AIzaSyCQqEfo67MFQLEn1X0uBh62JSpIObmmeis',authDomain:'jojo-chess-e9a21.firebaseapp.com',projectId:'jojo-chess-e9a21',storageBucket:'jojo-chess-e9a21.firebasestorage.app',messagingSenderId:'89027737049',appId:'1:89027737049:web:4c7f7b1d4e1bdbba1955c8',databaseURL:'https://jojo-chess-e9a21-default-rtdb.asia-southeast1.firebasedatabase.app/'});const au=auth.getAuth(a);await au.authStateReady();net.uid=(au.currentUser|| (await auth.signInAnonymously(au)).user).uid;net.api=db;const database=db.getDatabase(a);let code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):document.getElementById('net-code').value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code))throw Error('8자리 방 코드를 입력해');const ref=db.ref(database,'rooms/'+code);let r;if(create){initNewGame();r={white:net.uid,black:'',rev:0,game:packGame()};await db.set(ref,r);net.side='WHITE';}else{const initial=await db.get(ref);if(!initial.exists())throw Error('방을 찾을 수 없어: 방 코드를 확인해');const existing=initial.val();if(existing.white===net.uid||existing.black)throw Error('이미 두 명이 참가한 방이야');const result=await db.runTransaction(ref,x=>{if(x===null)return null;if(x.white===net.uid||x.black)return;return {...x,black:net.uid,guestLive:true};},{applyLocally:false});if(!result.committed||!result.snapshot.exists())throw Error('방 참가 충돌: 다시 참가해 줘');r=result.snapshot.val();net.side=r.white===net.uid?'WHITE':'BLACK';}const disconnectRef=net.side==='WHITE'?ref:db.child(ref,'guestLive');net.disconnect=db.onDisconnect(disconnectRef);await net.disconnect.remove();net.room=code;net.ref=ref;net.rev=0;net.pending=null;document.getElementById('net-code').value=code;document.getElementById('net-leave').disabled=false;applyRoom(r);net.unsubscribe=db.onValue(ref,s=>{if(!s.exists()){localExit('호스트가 나가거나 방이 삭제되었습니다.');return;}if(!net.busy&&!net.clickPending)applyRoom(s.val());else net.pending=s.val();},e=>netStatus(e.message));let wasConnected=false;net.connectionUnsub=db.onValue(db.ref(database,'.info/connected'),snap=>{if(snap.val()){wasConnected=true;}else if(wasConnected&&net.room===code){localExit('연결 종료 · 방에서 나왔습니다.');}});}catch(e){netStatus('연결 실패: '+e.message);}finally{btns.forEach(b=>b.disabled=!!net.room);}}
     async function leaveOnline(manualDelete=false){if(!net.room||net.busy||net.clickPending||net.cleaning)return;if(manualDelete&&(net.side!=='WHITE'||state.phase!=='SETUP'))return;if(!confirm(net.side==='WHITE'?'방을 삭제하고 나갈까요?':'방에서 나갈까요? 현재 대전은 초기화됩니다.'))return;const ref=net.ref;try{if(net.side==='WHITE')await net.api.remove(ref);else await net.api.remove(net.api.child(ref,'guestLive'));await net.disconnect.cancel();if(net.room&&net.ref===ref)localExit('로컬 대전');}catch(e){netStatus('퇴장 실패: '+e.message);}}
     document.getElementById('net-create').onclick=()=>connectOnline(true);document.getElementById('net-join').onclick=()=>connectOnline(false);document.getElementById('net-leave').onclick=()=>leaveOnline();document.getElementById('net-delete').onclick=()=>leaveOnline(true);
 
 
+    const enabledInput=document.getElementById('sfx-enabled'), volumeInput=document.getElementById('sfx-volume');
+    enabledInput.checked=soundEnabled;volumeInput.value=Math.round(soundVolume*100);
+    function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';for(const a of playingSounds){a.volume=soundVolume;if(!soundEnabled)a.pause();}if(!soundEnabled){stopSummon();playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
+    enabledInput.onchange=volumeInput.oninput=updateSoundSettings;updateSoundSettings();
+    document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
     initNewGame();
   </script>
 </body>

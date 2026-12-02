@@ -367,7 +367,7 @@ padding: 1px !important;
  .fx-world{border-radius:50%;background:radial-gradient(circle,#fff3d8 0%,#a58bd7 12%,#413067aa 34%,#11152b66 57%,transparent 72%);mask-image:radial-gradient(circle,#000 50%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 72%)} .fx-bullet{width:3%;aspect-ratio:2;border-radius:50%;background:#fff2ba;box-shadow:0 0 8px 3px #ffad38;z-index:8}.fx-zip{width:12%;z-index:8}.fx-zip svg{width:100%;display:block}.fx-disc{width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#252a37 0 12%,#d9f4ff 14%,#8eafce 30%,#f8fbff 55%,#a9c8e6 75%);box-shadow:0 0 10px #bceaff;z-index:8}</style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.4)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.5)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
 <div id="music-area" class="card" style="margin:8px;padding:8px"><button id="music-toggle" aria-expanded="false">♫ MUSIC</button><section id="music-panel" hidden style="padding:12px;max-width:480px"><div style="display:flex;justify-content:space-between"><strong>MUSIC PLAYER</strong><button id="music-close">닫기</button></div><p id="music-now" aria-live="polite"></p><div class="controls"><button id="music-prev">◀ 이전</button><button id="music-play">재생</button><button id="music-next">다음 ▶</button></div><label>BGM 볼륨 <input id="music-volume" type="range" min="0" max="100" value="30"> <span id="music-percent">30%</span></label><div><label><input id="music-mute" type="checkbox"> 개인 BGM 음소거</label></div><p id="music-status" aria-live="polite"></p><div id="music-list" style="display:grid;gap:5px"></div></section></div>
   <div class="topbar">
@@ -455,7 +455,7 @@ padding: 1px !important;
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
       CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 전 또는 이동 후 HCD 진화 가능(턴 종료)' },
       HCD: { code: 'HCD', name: '힐링 크레이지 다이아몬드', canAttack: false, moves: '이동 불가(고정)', note: '상하 1칸 아군 보호·상대 폭탄 제거 / 턴 시작 시 CD 퇴화 가능(이후 재진화 불가)' },
-      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 8방향 최대 2칸 내 상대 기물 지정 및 제한 방향 선택(턴 종료) → HDW 전환' },
+      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 자신 중심 5×5 범위 내 상대 기물 지정 및 제한 방향 선택(턴 종료) → HDW 전환' },
       HDW: { code: 'HDW', name: '헤븐즈 도어 라이팅', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '다다음 아군 턴 시작 시 HD 복귀' },
       WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '이동 전 또는 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2(턴 종료, 진영당 한 쌍) / 정강이뼈 밟을 시 GB 진화' },
       P1: { code: 'P1', name: '피스톨즈 1', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
@@ -1521,7 +1521,7 @@ padding: 1px !important;
       const floor = landingTile.floor;
       if (!floor || !landingTile.unit || landingTile.unit.uid !== movingUnit.uid) return;
 
-      if ((movingUnit.code === 'GER' || gerProtected(movingUnit)) && floor.ownerSide !== movingUnit.side) {
+      if ((movingUnit.code === 'GER' || gerProtected(movingUnit)) && floor.ownerSide !== movingUnit.side && floor.code !== 'DISC2') {
         addLog(`GER이 (${landingTile.r},${landingTile.c})의 상대 [${floor.name}] 무시`);
         return;
       }
@@ -1791,10 +1791,11 @@ padding: 1px !important;
       const t = findUnitTile(hdUnit.uid);
       if (!t) return [];
       const list = [];
-      for (const [ddr, ddc] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        for (let step = 1; step <= 2; step++) {
-          const nr = t.r + ddr * step, nc = t.c + ddc * step;
-          if (!inBounds(nr, nc)) break;
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          if (!dr && !dc) continue;
+          const nr = t.r + dr, nc = t.c + dc;
+          if (!inBounds(nr, nc)) continue;
           const enemy = state.board[nr][nc].unit;
           if (enemy && enemy.side !== hdUnit.side && enemy.code !== 'GER' && !gerProtected(enemy)) {
             list.push({ r: nr, c: nc, unit: enemy });
@@ -3537,7 +3538,7 @@ padding: 1px !important;
     enabledInput.checked=soundEnabled;volumeInput.value=Math.round(soundVolume*100);
     function updateSoundSettings(){soundEnabled=enabledInput.checked;soundVolume=Number(volumeInput.value)/100;document.getElementById('sfx-value').textContent=volumeInput.value+'%';if(sfxGain)sfxGain.gain.value=soundEnabled?soundVolume:0;if(!soundEnabled){soundEpoch++;pendingAudio.length=0;for(const a of playingSounds){try{a.stop();}catch(e){}}playingSounds.clear();}try{localStorage.setItem('stand-sfx-enabled',String(soundEnabled));localStorage.setItem('stand-sfx-volume',volumeInput.value);}catch(e){}}
     enabledInput.onchange=volumeInput.oninput=updateSoundSettings;updateSoundSettings();
-    document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const phase=state.phase;soundBatch=[];queueMicrotask(()=>{if(!net.room)flushSound(phase);});},true);
+    document.addEventListener('click',e=>{if(net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const phase=state.phase;soundBatch=[];setTimeout(()=>{if(!net.room)flushSound(phase);},0);},true);
 
     // BGM uses a streaming media element, never decodeAudioData.
     const musicTracks = [{"file": "01_spin.mp3", "title": "Spin"}, {"file": "02_great days.mp3", "title": "Great Days"}, {"file": "03_last train home.mp3", "title": "Last Train Home"}, {"file": "04_jotaro theme.mp3", "title": "Jotaro Theme"}, {"file": "05_giorno theme.mp3", "title": "Giorno Theme"}, {"file": "06_nella cerniera.mp3", "title": "Nella Cerniera"}];

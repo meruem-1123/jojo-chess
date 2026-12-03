@@ -364,11 +364,17 @@ padding: 1px !important;
 .floor-badge.WHITE { color:#72a8ff; background:rgba(67,140,255,.20); border-color:rgba(67,140,255,.65); }
 .floor-badge.BLACK { color:#ff7979; background:rgba(255,73,73,.20); border-color:rgba(255,73,73,.65); }
 .board-wrap{position:relative}.fx-layer{position:absolute;inset:14px;pointer-events:none;overflow:hidden;z-index:8;isolation:isolate}.fx-node{position:absolute;transform:translate(-50%,-50%);pointer-events:none}.fx-portrait{width:9%;aspect-ratio:1;border:2px solid;border-radius:50%;background-size:cover;background-position:center;background-color:#292c36;z-index:3}.fx-shard{width:1.4%;aspect-ratio:1;clip-path:polygon(0 0,100% 35%,35% 100%);z-index:4}.fx-ring{width:10%;aspect-ratio:1;border:2px solid;border-radius:50%;z-index:5}.fx-cloud,.fx-smoke{width:10%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e8f8ff 0%,#c5dce799 40%,transparent 72%)}.fx-smoke{background:radial-gradient(circle,#6d6267aa,#332e3988 45%,transparent 72%)}.fx-blast{width:14%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff1c8 22%,#ffab59 43%,#d8482399 60%,transparent 75%);z-index:6}.fx-symbol{font-size:clamp(18px,5vw,40px);font-weight:900;text-shadow:0 0 8px currentColor;z-index:6}.fx-stopped{background:#aab1bf30}.fx-world{position:absolute;inset:0;background:radial-gradient(ellipse,#e1c8ff,#413067 25%,#0c1029 60%,#070812);z-index:9}.fx-world i{position:absolute;background:white;border-radius:50%;box-shadow:0 0 5px white}.fx-start{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(42px,10vw,85px);font-weight:1000;font-style:italic;color:#ffe19a;text-shadow:0 3px 8px #000;z-index:10}.fx-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:10px 22px;background:#20232eee;border:1px solid #777;border-radius:9px;z-index:1100;font-weight:900;pointer-events:none;opacity:0;white-space:nowrap;max-width:95vw}.fx-toast.show{animation:fx-toast 2s both}@keyframes fx-toast{0%{opacity:0;translate:0 -8px}10%,75%{opacity:1;translate:0 0}100%{opacity:0}}.fx-end{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:1200;padding:16px}.fx-end[hidden]{display:none}.fx-end>div{background:#191b24;border:1px solid #b69b59;border-radius:14px;padding:35px;text-align:center;min-width:min(320px,90vw);animation:fx-pop .4s both}.fx-end b{font-size:48px;color:#ffe19a;font-style:italic}.fx-end h2{margin:16px 0}.fx-end button{min-width:100px}@keyframes fx-pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}.fx-hcd{box-shadow:inset 0 0 0 2px #ff91ca66}.fx-string{outline:1px solid #91e1ff;outline-offset:2px}.fx-string:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-linear-gradient(35deg,transparent 0 9px,#91e1ff99 10px 11px,transparent 12px 17px),repeating-linear-gradient(-35deg,transparent 0 9px,#91e1ff88 10px 11px,transparent 12px 17px)}.fx-dark{background:radial-gradient(circle,#050508 0%,#111116ee 35%,#22222a99 55%,transparent 75%)}.fx-beam{height:5px;transform-origin:left center;box-shadow:0 0 10px currentColor;border-radius:50%;z-index:4}.fx-thread-net{width:12%;z-index:7;filter:drop-shadow(0 0 3px #75d9ff)}.fx-clock{position:absolute;left:50%;top:50%;width:28%;z-index:12;pointer-events:none;filter:drop-shadow(0 0 12px #000)}.fx-clock svg,.fx-thread-net svg{display:block;width:100%}@media(max-width:600px){.fx-layer{inset:4px}}
- .fx-world{border-radius:50%;background:radial-gradient(circle,#fff3d8 0%,#a58bd7 12%,#413067aa 34%,#11152b66 57%,transparent 72%);mask-image:radial-gradient(circle,#000 50%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 72%)} .fx-bullet{width:3%;aspect-ratio:2;border-radius:50%;background:#fff2ba;box-shadow:0 0 8px 3px #ffad38;z-index:8}.fx-zip{width:12%;z-index:8}.fx-zip svg{width:100%;display:block}.fx-disc{width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#252a37 0 12%,#d9f4ff 14%,#8eafce 30%,#f8fbff 55%,#a9c8e6 75%);box-shadow:0 0 10px #bceaff;z-index:8}</style>
+ .fx-world{border-radius:50%;background:radial-gradient(circle,#fff3d8 0%,#a58bd7 12%,#413067aa 34%,#11152b66 57%,transparent 72%);mask-image:radial-gradient(circle,#000 50%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 72%)} .fx-bullet{width:3%;aspect-ratio:2;border-radius:50%;background:#fff2ba;box-shadow:0 0 8px 3px #ffad38;z-index:8}.fx-zip{width:12%;z-index:8}.fx-zip svg{width:100%;display:block}.fx-disc{width:5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#252a37 0 12%,#d9f4ff 14%,#8eafce 30%,#f8fbff 55%,#a9c8e6 75%);box-shadow:0 0 10px #bceaff;z-index:8}
+#setup-panel .pick-chip[data-side]{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:5px}
+.pick-portrait{width:38px;height:38px;max-width:100%;object-fit:contain;border:2px solid #777;border-radius:50%;pointer-events:none}
+.pick-chip.active[data-side="WHITE"] .pick-portrait{border-color:#438cff}.pick-chip.active[data-side="BLACK"] .pick-portrait{border-color:#ff4949}
+#guide-panel{max-width:540px;margin:auto;padding:12px}#guide-panel[hidden]{display:none}#guide-content{line-height:1.55}#guide-content img{width:90px;height:90px;object-fit:contain;border-radius:50%}#guide-content svg{display:block;width: min(100%,245px);margin:8px auto}#guide-content h3{margin:6px 0}#guide-content p{margin:8px 0}
+</style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.5)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.6)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
+<div id="guide-area" class="card" style="margin:8px;padding:8px"><button id="guide-toggle" aria-expanded="false">▤ STAND GUIDE · 기물 도감</button><section id="guide-panel" hidden><div class="controls" style="justify-content:space-between"><button id="guide-prev">◀ 이전</button><span id="guide-count"></span><button id="guide-next">다음 ▶</button><button id="guide-close">닫기</button></div><div id="guide-content"></div><label>기물 바로 찾기 <select id="guide-select"></select></label></section></div>
 <div id="music-area" class="card" style="margin:8px;padding:8px"><button id="music-toggle" aria-expanded="false">♫ MUSIC</button><section id="music-panel" hidden style="padding:12px;max-width:480px"><div style="display:flex;justify-content:space-between"><strong>MUSIC PLAYER</strong><button id="music-close">닫기</button></div><p id="music-now" aria-live="polite"></p><div class="controls"><button id="music-prev">◀ 이전</button><button id="music-play">재생</button><button id="music-next">다음 ▶</button></div><label>BGM 볼륨 <input id="music-volume" type="range" min="0" max="100" value="30"> <span id="music-percent">30%</span></label><div><label><input id="music-mute" type="checkbox"> 개인 BGM 음소거</label></div><p id="music-status" aria-live="polite"></p><div id="music-list" style="display:grid;gap:5px"></div></section></div>
   <div class="topbar">
     <div class="status-strip">
@@ -455,7 +461,7 @@ padding: 1px !important;
       KCE: { code: 'KCE', name: '킹 크림슨 에피타프', canAttack: true, moves: '상하좌우 1칸', note: '다다음 아군 턴 시작 시 KC 복귀' },
       CD: { code: 'CD', name: '크레이지 다이아몬드', canAttack: true, moves: '대각선 4방향 1칸', note: '이동 전 또는 이동 후 HCD 진화 가능(턴 종료)' },
       HCD: { code: 'HCD', name: '힐링 크레이지 다이아몬드', canAttack: false, moves: '이동 불가(고정)', note: '상하 1칸 아군 보호·상대 폭탄 제거 / 턴 시작 시 CD 퇴화 가능(이후 재진화 불가)' },
-      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 자신 중심 5×5 범위 내 상대 기물 지정 및 제한 방향 선택(턴 종료) → HDW 전환' },
+      HD: { code: 'HD', name: '헤븐즈 도어', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '이동 전 또는 이동 후 직선·대각선 2칸 이내 상대 기물 최대 2개 지정 및 각각 제한 방향 선택(턴 종료) → HDW 전환' },
       HDW: { code: 'HDW', name: '헤븐즈 도어 라이팅', canAttack: false, moves: '대각선 4방향 최대 3칸', note: '다다음 아군 턴 시작 시 HD 복귀' },
       WS: { code: 'WS', name: '화이트 스네이크', canAttack: false, moves: '8방향 1칸', note: '이동 전 또는 이동 후 상방 대각선 1칸 상대 기물 디스크1·인접 빈칸 디스크2(턴 종료, 진영당 한 쌍) / 정강이뼈 밟을 시 GB 진화' },
       P1: { code: 'P1', name: '피스톨즈 1', canAttack: true, moves: '상하좌우 1칸(+아군 P 도탄 패스)', note: '오직 아군 P(P1~P7) 디딤돌 연속 도탄 가능, 포획 시 턴 종료' },
@@ -1793,7 +1799,7 @@ padding: 1px !important;
       const list = [];
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
-          if (!dr && !dc) continue;
+          if ((!dr && !dc) || (dr && dc && Math.abs(dr)!==Math.abs(dc))) continue;
           const nr = t.r + dr, nc = t.c + dc;
           if (!inBounds(nr, nc)) continue;
           const enemy = state.board[nr][nc].unit;
@@ -2054,6 +2060,7 @@ padding: 1px !important;
         const enemy = targetTile.unit;
         const { code: projectedCode, candidateKeys } = getHdNextTurnDirections(targetTile);
         state.hdConfig = {
+          previous: state.hdConfig?.previous || [],
           actorUid: actor.uid,
           targetCoord: { r: targetTile.r, c: targetTile.c },
           enemyName: enemy.name,
@@ -2122,39 +2129,37 @@ padding: 1px !important;
       renderAll();
     }
 
+    function hdAddTarget() {
+      const cfg=state.hdConfig; if(!cfg || !cfg.blockedDirKeys.length || cfg.previous.length) return;
+      const actor=findUnitTile(cfg.actorUid)?.unit; if(!actor)return;
+      const targets=getHdCandidateEnemies(actor).filter(t=>t.r!==cfg.targetCoord.r||t.c!==cfg.targetCoord.c);
+      if(!targets.length)return;
+      state.hdConfig={...cfg,previous:[{...cfg,previous:[]}],choosing:true};
+      state.specialTargets=targets.map(t=>({r:t.r,c:t.c,mode:'HD_LOCK',label:'두 번째 제한 대상'}));
+      renderAll();
+    }
+    function hdBack(){const cfg=state.hdConfig;if(!cfg)return;if(cfg.previous.length){state.hdConfig=cfg.previous[0];state.specialTargets=[];}else{state.hdConfig=null;state.actionMode=null;state.specialTargets=[];}renderAll();}
     function confirmHdDirectionLock() {
-      const cfg = state.hdConfig;
-      if (!cfg) return;
+      const cfg=state.hdConfig;
+      if (!cfg || cfg.choosing || !cfg.blockedDirKeys.length) return;
       const actorTile = findUnitTile(cfg.actorUid);
-      const targetTile = state.board[cfg.targetCoord.r][cfg.targetCoord.c];
-      const enemy = targetTile ? targetTile.unit : null;
-
-      if (enemy) {
-        const nextEnemyTurn = state.turnNumber + (state.activeSide === enemy.side ? 2 : 1);
-        enemy.blockedDirs = {
-          targetTurn: nextEnemyTurn,
-          blockedSet: new Set(cfg.blockedDirKeys)
-        };
-        const labels = cfg.blockedDirKeys.map(k => {
-          const opt = ALL_DIR_OPTIONS.find(o => o.key === k);
-          return opt ? opt.label : k;
-        });
-        addLog(`HD [안전장치 기입] ${enemy.name}의 [${labels.join(', ') || '없음'}] 방향 이동 제한 (적용 턴: T${nextEnemyTurn})`);
+      if(!actorTile?.unit || actorTile.unit.code!=='HD')return;
+      const configs=[...cfg.previous,cfg];
+      for(const item of configs){
+        const enemy=state.board[item.targetCoord.r][item.targetCoord.c].unit;
+        if(!enemy || enemy.side===actorTile.unit.side)return;
       }
-
-      if (actorTile && actorTile.unit) {
-        actorTile.unit.code = 'HDW';
-        actorTile.unit.name = STAND_SPECS.HDW.name;
-        actorTile.unit.cooldownTurnsLeft = 2;
-        actorTile.unit.returnTargetCode = 'HD';
+      for(const item of configs){
+        const enemy=state.board[item.targetCoord.r][item.targetCoord.c].unit;
+        const nextEnemyTurn=state.turnNumber+1;
+        enemy.blockedDirs={targetTurn:nextEnemyTurn,blockedSet:new Set(item.blockedDirKeys)};
+        addLog(`HD [안전장치 기입] ${enemy.name}의 [${item.blockedDirKeys.join(', ')}] 방향 이동 제한 (적용 턴: T${nextEnemyTurn})`);
       }
-
-      state.hdConfig = null;
-      state.actionMode = null;
-      state.specialTargets = [];
-      state.hasActedThisTurn = true;
-      state.postAbilityUsedThisTurn = true;
-      finishActionAndMaybeEndTurn(actorTile ? actorTile.unit : null);
+      actorTile.unit.code='HDW'; actorTile.unit.name=STAND_SPECS.HDW.name;
+      actorTile.unit.cooldownTurnsLeft=2; actorTile.unit.returnTargetCode='HD';
+      state.hdConfig=null; state.actionMode=null; state.specialTargets=[];
+      state.hasActedThisTurn=true; state.postAbilityUsedThisTurn=true;
+      finishActionAndMaybeEndTurn(actorTile.unit);
     }
 
     function evolveCdToHcd() {
@@ -3011,6 +3016,7 @@ padding: 1px !important;
         }
       }
 
+      if (state.hdConfig) return;
       if (state.actionMode !== 'GER_SHIELD' && state.selectedTile && (!state.hasActedThisTurn || gerCanMove(state.selectedTile.unit))) {
         const matches = state.legalMoves.filter(m => m.r === r && m.c === c);
         let match = matches[0];
@@ -3131,7 +3137,7 @@ padding: 1px !important;
         const limit = MODES[state.modeKey].count;
         const makeChips = (side) => PICKABLE_CODES.map(code => {
           const active = state.selectedPicks[side].includes(code);
-          return `<button class="pick-chip ${active ? 'active' : ''}" data-side="${side}" data-code="${code}">${code}</button>`;
+          return `<button class="pick-chip ${active ? 'active' : ''}" data-side="${side}" data-code="${code}"><img class="pick-portrait" src="images/${code}.png" alt="" onerror="this.hidden=true"><span>${code}</span></button>`;
         }).join('');
 
         panel.innerHTML = `
@@ -3228,6 +3234,7 @@ padding: 1px !important;
 
       if (state.hdConfig) {
         const cfg = state.hdConfig;
+        if(cfg.choosing){panel.innerHTML='<h3>HD — 두 번째 대상 선택</h3><div class="kv">강조된 상대 기물을 클릭하세요.</div><button id="hd-back">이전 설정으로</button>';panel.querySelector('#hd-back').onclick=hdBack;return;}
         const dirButtons = cfg.candidateKeys.map(k => {
           const opt = ALL_DIR_OPTIONS.find(o => o.key === k);
           const flipped=net.room && net.side==='BLACK';
@@ -3243,12 +3250,16 @@ padding: 1px !important;
           ${cfg.projectedCode && cfg.projectedCode !== cfg.currentCode ? `<div class="kv">${cfg.currentCode} → ${cfg.projectedCode} (다음 턴 복귀 예정) · 복귀 형태 기준</div>` : ''}
           <div class="kv">제한(이동 불가)할 방향을 클릭해 선택하세요.</div>
           <div class="controls" style="margin:8px 0;">${dirButtons}</div>
-          <button id="btn-hd-confirm" class="primary">방향 제한 확정</button>
+          <div class="kv">대상 ${cfg.previous.length+1}/2 ${cfg.previous.length?'· 첫 대상: '+cfg.previous[0].enemyName:''}</div>
+          <button id="btn-hd-confirm" class="primary" ${cfg.blockedDirKeys.length?'':'disabled'}>능력 확정 (${cfg.previous.length+1}기물)</button>
+          ${!cfg.previous.length && getHdCandidateEnemies(findUnitTile(cfg.actorUid).unit).some(t=>t.r!==cfg.targetCoord.r||t.c!==cfg.targetCoord.c)?`<button id="hd-add" ${cfg.blockedDirKeys.length?'':'disabled'}>두 번째 대상 추가</button>`:''}
+          <button id="hd-back">${cfg.previous.length?'첫 대상 설정으로':'취소'}</button>
         `;
         panel.querySelectorAll('.hd-dir-btn').forEach(b => {
           b.addEventListener('click', () => toggleHdBlockedDir(b.dataset.dir));
         });
         panel.querySelector('#btn-hd-confirm').addEventListener('click', confirmHdDirectionLock);
+        panel.querySelector('#hd-add')?.addEventListener('click',hdAddTarget);panel.querySelector('#hd-back').onclick=hdBack;
         return;
       }
 
@@ -3461,7 +3472,35 @@ padding: 1px !important;
       }
     }
 
+    var guidePage=0;
+    function renderGuideVisibility(){const area=document.getElementById('guide-area');area.hidden=state.phase!=='SETUP';if(area.hidden){document.getElementById('guide-panel').hidden=true;document.getElementById('guide-toggle').setAttribute('aria-expanded','false');}}
+    function guideDiagram(code){
+      const ortho=[[1,0],[-1,0],[0,1],[0,-1]],diag=[[1,1],[1,-1],[-1,1],[-1,-1]],all=[...ortho,...diag];
+      let dirs=[],range=1,points=[];
+      if(['TW','GB','GE','WS','ST','STU','CR'].includes(code))dirs=all;
+      if(['TH','THC','KCE','CM',...PISTOL_CODES].includes(code))dirs=ortho;
+      if(['SF','CD'].includes(code))dirs=diag;
+      if(['SP','SPTW','SC','WR'].includes(code)){dirs=ortho;range=2;}
+      if(code==='HW'){dirs=ortho;range=3;}
+      if(['HD','HDW'].includes(code)){dirs=diag;range=3;}
+      if(['KQ','BTD'].includes(code)){dirs=diag;range=2;}
+      if(code==='GER'){dirs=all;range=3;}
+      if(code==='KC')for(const x of [-2,-1,1,2])for(const y of [-2,-1,1,2])if(Math.abs(x)+Math.abs(y)===3)points.push([x,y]);
+      for(const [x,y] of dirs)for(let n=1;n<=range;n++)points.push([x*n,y*n]);
+      let svg='<svg viewBox="0 0 224 224" role="img" aria-label="기본 행마 예시">';
+      for(let r=0;r<7;r++)for(let c=0;c<7;c++)svg+=`<rect x="${c*32+1}" y="${r*32+1}" width="30" height="30" rx="2" fill="${(r+c)%2?'#46505e':'#303641'}"/>`;
+      for(const [x,y] of points)svg+=`<circle cx="${112+x*32}" cy="${112+y*32}" r="7" fill="#71d6a5"/>`;
+      if(['SC','CR'].includes(code))for(const [x,y] of diag)svg+=`<circle cx="${112+x*32}" cy="${112+y*32}" r="9" fill="none" stroke="#ff7777" stroke-width="3"/>`;
+      return svg+`<circle cx="112" cy="112" r="15" fill="#202838" stroke="#438cff" stroke-width="2"/><text x="112" y="116" text-anchor="middle" fill="white" font-size="9">${code==='ZIPPER_START'?'ZIP':code}</text></svg>`;
+    }
+    function renderGuide(){const codes=Object.keys(STAND_SPECS),code=codes[guidePage],g=STAND_SPECS[code];const extra={HD:'대상마다 다음 상대 턴의 복귀 형태를 기준으로 제한 방향을 선택. 최소 한 방향을 남겨야 하며 두 번째 대상은 선택 사항. 제한은 상대 1턴, HDW 쿨타임은 기존과 동일.',WS:'디스크1은 행동 불가 및 공격 면역. 디스크2를 추출자 진영이 밟으면 원격 처치, 피해자 진영이 밟으면 구출. GER도 구출 가능.',GER:'폭탄 등 적 설치기물의 해로운 효과를 무시하며 디스크2 구출은 가능.',KC:'두 경로가 가능하면 경로 선택 팝업 표시. 중간 상대를 뛰어넘어 포획하면 KCE로 전환.',CR:'포획 점수는 현재 조작 진영 기준. 아군 CR 희생은 상대 +1점.',WR:'과산소는 대상이 이동하면 해제.',HW:'과산소는 대상이 이동하면 해제.',HCD:'퇴화한 턴에는 CD 이동 필요.',TW:'도식은 초기 행마. 성장 후 이동 거리는 위 설명 참조.',P1:'도탄은 아군 P만 디딤돌로 사용.',MIH:'WR/HW의 요격이 가능하다.'};
+      document.getElementById('guide-count').textContent=`${guidePage+1} / ${codes.length}`;document.getElementById('guide-select').value=code;
+      document.getElementById('guide-content').innerHTML=`<div style="text-align:center"><img src="images/${code}.png" alt="${g.name}" onerror="this.hidden=true"><h3>${code} · ${g.name}</h3></div><strong>기본 행마</strong>${guideDiagram(code)}<small>빈 보드 기준 · 초록: 이동 후보 · 붉은 원: 별도 포획 방향 ${code==='GER'?'· 무제한 이동 중 일부만 표시':''}</small><p>${g.moves}</p><p><strong>포획:</strong> ${code==='SC'?'대각선 기습만 가능':g.canAttack?'가능 (기물별 조건 적용)':'기본 포획 불가'}</p><p><strong>특수능력 / 상태 변화</strong><br>${g.note}</p>${extra[code]?`<p><strong>추가 규칙</strong><br>${extra[code]}</p>`:''}`;
+    }
+    function initGuide(){const codes=Object.keys(STAND_SPECS),panel=document.getElementById('guide-panel'),toggle=document.getElementById('guide-toggle'),sel=document.getElementById('guide-select');sel.innerHTML=codes.map(c=>`<option value="${c}">${c} · ${STAND_SPECS[c].name}</option>`).join('');toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)renderGuide();};document.getElementById('guide-close').onclick=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');};document.getElementById('guide-prev').onclick=()=>{guidePage=(guidePage+codes.length-1)%codes.length;renderGuide();};document.getElementById('guide-next').onclick=()=>{guidePage=(guidePage+1)%codes.length;renderGuide();};sel.onchange=()=>{guidePage=codes.indexOf(sel.value);renderGuide();};}
+    initGuide();
     function renderAll() {
+      renderGuideVisibility();
       renderTopbar();
       renderBoard();
       renderSetupPanel();
@@ -3515,7 +3554,7 @@ padding: 1px !important;
       if(action.kind==='start'&&side==='WHITE'&&['WHITE','BLACK'].every(x=>g.setupReady[x]&&g.selectedPicks[x].length===limit)){g.goalScore=MODES[g.modeKey].goal;g.deployQueue={WHITE:[...g.selectedPicks.WHITE],BLACK:[...g.selectedPicks.BLACK]};g.deploySide=g.firstDeployer;g.selectedDeployCode=g.deployQueue[g.deploySide][0]||null;g.phase='DEPLOY_PLACE';return true;}
       return false;
     }
-    document.addEventListener('click',e=>{if(!net.room&&state.drawRequest&&!e.target.closest('#draw-dialog')){if(e.target.closest('.layout,.topbar')){e.preventDefault();e.stopImmediatePropagation();}return;}if(!net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const b=e.target.closest('button');
+    document.addEventListener('click',e=>{if(e.target.closest('#guide-area'))return;if(!net.room&&state.drawRequest&&!e.target.closest('#draw-dialog')){if(e.target.closest('.layout,.topbar')){e.preventDefault();e.stopImmediatePropagation();}return;}if(!net.room||!e.target.closest('.layout,.topbar,#draw-dialog,#kc-route-dialog'))return;const b=e.target.closest('button');
       if(state.phase==='SETUP'){e.preventDefault();e.stopImmediatePropagation();if(!b||b.disabled||net.busy||net.cleaning)return;let a;const epoch=state.setupEpoch||0;
         if(b.matches('.mode-btn')&&net.side==='WHITE')a={kind:'mode',value:b.dataset.mode};
         else if(b.matches('.first-dep-btn')&&net.side==='WHITE')a={kind:'first',value:b.dataset.side};

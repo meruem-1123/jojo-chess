@@ -1344,12 +1344,19 @@ padding: 1px !important;
       endTurn();
     }
 
+    function forcedCdLock(){return state.cdMoveLock?.turn===state.turnNumber?state.cdMoveLock.uid:null;}
+    function turnUnitLock(){return forcedCdLock() || btdLock();}
+    function freshAction(u, allowLocked=false){return !!u && state.phase==='PLAY' && !state.pendingChoice && !state.drawRequest && !state.hasActedThisTurn && u.side===state.activeSide && (!turnUnitLock() || turnUnitLock()===u.uid) && (allowLocked || !isUnitMovementLocked(u));}
+    function canReleaseStu(u){return freshAction(u,true) && u.code==='STU' && u.status?.code==='STRING_PRISON' && Number.isInteger(u.prisonAppliedTurn) && state.turnNumber>=u.prisonAppliedTurn+2;}
+    function canDeclareMih(u){return freshAction(u,true) && u.code==='MIH' && !u.status && state.mihState?.ownerSide===u.side && state.mihState.declaredTurn===null;}
     function btdLock(){return state.btdInstallLock?.turn===state.turnNumber?state.btdInstallLock.uid:null;}
     function executeMove(fromTile, moveObj) {
-      if(btdLock() && fromTile.unit?.uid!==btdLock())return;
+      if(turnUnitLock() && fromTile.unit?.uid!==turnUnitLock())return;
+      if(state.phase!=='PLAY' || state.pendingChoice || state.drawRequest || (state.hasActedThisTurn && !gerCanMove(fromTile.unit)) || (fromTile.unit?.side!==state.activeSide && fromTile.unit?.code!=='CR') || isUnitMovementLocked(fromTile.unit))return;
       const unit = fromTile.unit;
       if (!unit || (captureRestricted(unit) && moveObj.type.includes('capture'))) return;
       const toTile = state.board[moveObj.r][moveObj.c];
+      if(forcedCdLock()===unit.uid) state.cdMoveLock=null;
       state.fxMoveMeta={uid:unit.uid,from:{r:fromTile.r,c:fromTile.c},to:{r:toTile.r,c:toTile.c},path:moveObj.path||[]};
       if (unit.code === 'GER') {
         if (!gerCanMove(unit)) return;
@@ -1755,7 +1762,7 @@ padding: 1px !important;
     }
 
     function hasAvailableSpecialAbility(unit) {
-      if (!unit || unit.side !== state.activeSide) return false;
+      if (!unit || unit.side !== state.activeSide || (turnUnitLock() && turnUnitLock()!==unit.uid) || forcedCdLock()) return false;
       if (state.postAbilityUsedThisTurn || isUnitMovementLocked(unit) || !findUnitTile(unit.uid)) return false;
       if (unit.code === 'CD') return !unit.neverEvolveAgain;
       if (unit.code === 'SF') { const t=findUnitTile(unit.uid); return state.board.flat().some(x=>Math.max(Math.abs(x.r-t.r),Math.abs(x.c-t.c))<=3 && x!==t && canPlaceFloorOnTile(x,'ZIPPER_DEST',unit.side)); }
@@ -1878,6 +1885,7 @@ padding: 1px !important;
       const t = state.selectedTile;
       if (!t || !t.unit || t.unit.side !== state.activeSide) return;
       const u = t.unit;
+      if(state.phase!=='PLAY' || state.pendingChoice || state.drawRequest || forcedCdLock() || (turnUnitLock() && turnUnitLock()!==u.uid))return;
 
       if (mode === 'GER_SHIELD') {
         if (!gerCanShield(u)) return;
@@ -1997,7 +2005,7 @@ padding: 1px !important;
         return;
       }
 
-      if (!actor || !actorTile) return;
+      if (!actor || !actorTile || actor.side!==state.activeSide || state.pendingChoice || state.drawRequest || forcedCdLock() || (turnUnitLock() && turnUnitLock()!==actor.uid) || (state.hasActedThisTurn && state.lastMovedUnitUid!==actor.uid)) return;
 
       if (match.mode === 'GER_SHIELD') {
         if (!gerCanShield(actor) || !targetTile.unit || targetTile.unit.side!==actor.side || targetTile.unit.uid===actor.uid) return;
@@ -2146,7 +2154,7 @@ padding: 1px !important;
       const cfg=state.hdConfig;
       if (!cfg || cfg.choosing || !cfg.blockedDirKeys.length) return;
       const actorTile = findUnitTile(cfg.actorUid);
-      if(!actorTile?.unit || actorTile.unit.code!=='HD')return;
+      if(!actorTile?.unit || actorTile.unit.code!=='HD' || !canUseBeforeOrAfterMoveAbility(actorTile.unit))return;
       const configs=[...cfg.previous,cfg];
       for(const item of configs){
         const enemy=state.board[item.targetCoord.r][item.targetCoord.c].unit;
@@ -2180,7 +2188,7 @@ padding: 1px !important;
 
     function devolveHcdToCd() {
       const t = state.selectedTile;
-      if (!t || !t.unit || t.unit.code !== 'HCD' || t.unit.side !== state.activeSide || state.hasActedThisTurn) return;
+      if (!t || !t.unit || t.unit.code !== 'HCD' || !freshAction(t.unit,true) || t.unit.status || turnUnitLock()) return;
       const tempTile = { r: t.r, c: t.c, floor: t.floor, unit: { ...t.unit, code: 'CD' } };
       const moves = getBasicMoves(tempTile);
       if (moves.length === 0) {
@@ -2190,6 +2198,7 @@ padding: 1px !important;
       t.unit.code = 'CD';
       t.unit.name = STAND_SPECS.CD.name;
       t.unit.neverEvolveAgain = true;
+      state.cdMoveLock={uid:t.unit.uid,turn:state.turnNumber};
       addLog(`HCD가 CD로 강제 퇴화! (이후 재진화 불가, 이번 턴 CD 이동 필수)`);
       state.legalMoves = getBasicMoves(t);
       renderAll();
@@ -2197,7 +2206,7 @@ padding: 1px !important;
 
     function awakenWrToHw() {
       const t = state.selectedTile;
-      if (!t || !t.unit || t.unit.code !== 'WR' || t.unit.side !== state.activeSide || state.hasActedThisTurn) return;
+      if (!t || !t.unit || t.unit.code !== 'WR' || !freshAction(t.unit) || turnUnitLock()) return;
       t.unit.code = 'HW';
       t.unit.name = STAND_SPECS.HW.name;
       addLog(`WR이 HW로 각성! → 자동 턴 종료`);
@@ -2207,7 +2216,7 @@ padding: 1px !important;
 
     function placeBtdThirdBomb() {
       const t = state.selectedTile;
-      if (!t || !t.unit || t.unit.code !== 'BTD' || t.unit.side !== state.activeSide || state.hasActedThisTurn) return;
+      if (!t || !t.unit || t.unit.code !== 'BTD' || !freshAction(t.unit) || turnUnitLock()) return;
       if (findThirdBombTile(t.unit.side)) {
         addLog('이미 설치된 써드 밤이 있습니다.');
         return;
@@ -2227,7 +2236,7 @@ padding: 1px !important;
 
     function triggerBtdLoopSelf() {
       const t = state.selectedTile;
-      if (!t || !t.unit || t.unit.code !== 'BTD' || t.unit.side !== state.activeSide) return;
+      if (!t || !t.unit || t.unit.code !== 'BTD' || !freshAction(t.unit) || turnUnitLock()) return;
       const tbTile = findThirdBombTile(t.unit.side);
       if (!tbTile) return;
       if (tbTile.floor.createdTurn === state.turnNumber) {
@@ -2251,8 +2260,7 @@ padding: 1px !important;
     }
 
     function declareMihStorm() {
-      if (!state.mihState || state.mihState.ownerSide !== state.activeSide) return;
-      if (state.mihState.declaredTurn !== null) return;
+      if (!canDeclareMih(state.selectedTile?.unit) || turnUnitLock()) return;
       state.mihState.declaredTurn = state.turnNumber;
       addLog(`MIH [우주 일순 폭풍] 발동 선언! 다음 내 턴 시작 시 발동 → 자동 턴 종료`);
       state.selectedTile = null;
@@ -2261,7 +2269,7 @@ padding: 1px !important;
 
     function releaseStuStringPrison(stuUid) {
       const uTile = findUnitTile(stuUid);
-      if (!uTile || !uTile.unit || uTile.unit.code !== 'STU') return;
+      if (!uTile || !canReleaseStu(uTile.unit) || turnUnitLock()) return;
       const u = uTile.unit;
       const prisonOwnerSide = u.side;
 
@@ -2805,6 +2813,7 @@ padding: 1px !important;
       state.turnStartScore = {...state.score};
       state.activeSide = state.activeSide === 'WHITE' ? 'BLACK' : 'WHITE';
       state.turnNumber += 1;
+      state.cdMoveLock=null;
       state.hasActedThisTurn = false;
       state.lastMovedUnitUid = null;
       state.postAbilityUsedThisTurn = false;
@@ -2890,7 +2899,7 @@ padding: 1px !important;
       state.relocateQueue = null;
       state.board = createEmptyBoard();
       state.logs = [];
-      state.btdInstallLock=null; state.soundEvents = []; state.fxMoveMeta=null; state.fxBombMeta=null; state.fxStormMeta=null;
+      state.cdMoveLock=null; state.btdInstallLock=null; state.soundEvents = []; state.fxMoveMeta=null; state.fxBombMeta=null; state.fxStormMeta=null;
       addLog('새 게임 준비를 시작했습니다.');
       if (!silent) renderAll();
     }
@@ -3055,7 +3064,7 @@ padding: 1px !important;
       state.hdConfig = null;
 
       const u = tile.unit;
-      const canControlUnit = u && (!btdLock() || u.uid===btdLock()) && ((!state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR')) || gerCanMove(u));
+      const canControlUnit = u && (!turnUnitLock() || u.uid===turnUnitLock()) && ((!state.hasActedThisTurn && (u.side === state.activeSide || u.code === 'CR')) || gerCanMove(u));
       if (canControlUnit) {
         state.legalMoves = getBasicMoves(tile);
       } else {
@@ -3328,7 +3337,7 @@ padding: 1px !important;
 
       const t = state.selectedTile;
       const u = t && t.unit ? t.unit : null;
-      if (state.phase !== 'PLAY' || !u || (btdLock() && u.uid!==btdLock()) || (u.side !== state.activeSide && u.code !== 'CR') || (state.hasActedThisTurn && state.lastMovedUnitUid && state.lastMovedUnitUid !== u.uid && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER')) {
+      if (state.phase !== 'PLAY' || !u || (turnUnitLock() && u.uid!==turnUnitLock()) || (u.side !== state.activeSide && u.code !== 'CR') || (state.hasActedThisTurn && state.lastMovedUnitUid && state.lastMovedUnitUid !== u.uid && findUnitTile(state.lastMovedUnitUid)?.unit?.code === 'GER')) {
         panel.innerHTML = `<h3>기물 특수·진화 액션</h3><div class="kv">조작 가능한 기물을 선택하면 특수/진화 버튼이 나타납니다.</div>`;
         return;
       }
@@ -3341,9 +3350,9 @@ padding: 1px !important;
 
       if (u.code === 'STU' && u.side === state.activeSide && u.status && u.status.code === 'STRING_PRISON') {
         const appliedTurn = u.prisonAppliedTurn ?? -999;
-        if (state.turnNumber >= appliedTurn + 2) {
+        if (canReleaseStu(u) && !turnUnitLock()) {
           buttons.push(`<button id="act-stu-release" class="warn">실감옥 해제 및 ST 복귀(재진화 불가)</button>`);
-        } else {
+        } else if (state.turnNumber < appliedTurn + 2) {
           buttons.push(`<span class="kv">실감옥 유지 중(해제 선택 가능 턴: T${appliedTurn + 2} 이후)</span>`);
         }
       }
@@ -3374,7 +3383,7 @@ padding: 1px !important;
           if (getThTargets(u,'TH_PULL').length) buttons.push(`<button id="act-th-pull">공간 삭제 견인(이동 후)</button>`);
         }
       }
-      if (!state.hasActedThisTurn && u.side === state.activeSide && !isUnitMovementLocked(u)) {
+      if (freshAction(u) && !forcedCdLock()) {
         if (u.code === 'GE') buttons.push(`<button id="act-frog">개구리 설치</button>`);
         if (u.code === 'TH') {
           buttons.push(`<button id="act-th-dash">공간 삭제 대시</button>`);
@@ -3383,18 +3392,18 @@ padding: 1px !important;
         if (u.code === 'CM') buttons.push(`<button id="act-cm-push">중력 역전 밀치기</button>`);
         if (u.code === 'WR') buttons.push(`<button id="act-wr-hw" class="warn">HW 각성(턴 종료)</button>`);
         if (u.code === 'BTD') {
-          if(!findThirdBombTile(u.side)) buttons.push(`<button id="act-btd-tb">써드 밤 설치</button>`);
+          if(!findThirdBombTile(u.side) && !turnUnitLock()) buttons.push(`<button id="act-btd-tb">써드 밤 설치</button>`);
           if (findThirdBombTile(u.side) && !btdLock()) buttons.push(`<button id="act-btd-loop" class="warn">써드 밤 역행 발동</button>`);
         }
       }
 
       if (u.code === 'CD' && canUseBeforeOrAfterMoveAbility(u)) buttons.push(`<button id="act-cd-hcd" class="warn">HCD 진화(턴 종료)</button>`);
 
-      if (u.code === 'HCD' && u.side === state.activeSide && !state.hasActedThisTurn) {
+      if (u.code === 'HCD' && freshAction(u,true) && !u.status && !turnUnitLock()) {
         buttons.push(`<button id="act-hcd-cd" class="warn">CD 강제 퇴화(이동 필수)</button>`);
       }
 
-      if (u.code === 'MIH' && u.side === state.activeSide && state.mihState && state.mihState.declaredTurn === null) {
+      if (canDeclareMih(u) && !turnUnitLock()) {
         buttons.push(`<button id="act-mih-storm" class="danger">우주 일순 폭풍 선언</button>`);
       }
 

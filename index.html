@@ -373,7 +373,7 @@ padding: 1px !important;
 </style>
 </head>
 <body>
-<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.11.8)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
+<div class="card" style="margin:8px;padding:10px"><strong>온라인 대전 (Beta 1.12.1)</strong><div class="controls"><button id="net-create">방 만들기</button><input id="net-code" maxlength="8" placeholder="8자리 방 코드" style="width:130px"><button id="net-join">방 참가 / 재접속</button><button id="net-delete" disabled>방 삭제</button><button id="net-leave" disabled>로컬로 돌아가기</button></div><div id="net-status" aria-live="polite">로컬 대전</div></div>
   <div class="card" style="margin:8px;padding:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label><input id="sfx-enabled" type="checkbox" checked> 효과음</label><label>볼륨 <input id="sfx-volume" type="range" min="0" max="100" value="70"> <span id="sfx-value">70%</span></label></div>
 <div id="guide-area" class="card" style="margin:8px;padding:8px"><button id="guide-toggle" aria-expanded="false">▤ STAND GUIDE · 기물 도감</button><section id="guide-panel" hidden><div class="controls" style="justify-content:space-between"><button id="guide-prev">◀ 이전</button><span id="guide-count"></span><button id="guide-next">다음 ▶</button><button id="guide-close">닫기</button></div><div id="guide-content"></div><label>기물 바로 찾기 <select id="guide-select"></select></label></section></div>
 <div id="music-area" class="card" style="margin:8px;padding:8px"><button id="music-toggle" aria-expanded="false">♫ MUSIC</button><section id="music-panel" hidden style="padding:12px;max-width:480px"><div style="display:flex;justify-content:space-between"><strong>MUSIC PLAYER</strong><button id="music-close">닫기</button></div><p id="music-now" aria-live="polite"></p><div class="controls"><button id="music-prev">◀ 이전</button><button id="music-play">재생</button><button id="music-next">다음 ▶</button></div><label>BGM 볼륨 <input id="music-volume" type="range" min="0" max="100" value="30"> <span id="music-percent">30%</span></label><div><label><input id="music-mute" type="checkbox"> 개인 BGM 음소거</label></div><p id="music-status" aria-live="polite"></p><div id="music-list" style="display:grid;gap:5px"></div></section></div>
@@ -383,7 +383,7 @@ padding: 1px !important;
       <span>턴: <strong id="ui-turn">-</strong></span>
       <span>진영: <strong id="ui-active-side">-</strong></span>
       <span>점수: <strong id="ui-score">WHITE 0 : 0 BLACK</strong> (목표 <strong id="ui-goal">-</strong>)</span>
-      <span>무점수 연속 턴: <strong id="ui-no-score">0</strong>/30</span>
+      <span>무점수 연속 턴: <strong id="ui-no-score">0</strong>/<span id="ui-draw-limit">30</span></span>
     </div>
     <div class="controls">
       <button id="btn-end-turn" disabled>턴 종료</button>
@@ -419,9 +419,11 @@ padding: 1px !important;
   <style>#kc-route-dialog::backdrop{background:#000a}</style>
   <script>
     const MODES = {
-      BEGINNER: { label: '초급 (5기물)', count: 5, goal: 3 },
-      INTERMEDIATE: { label: '중급 (8기물)', count: 8, goal: 5 },
-      ADVANCED: { label: '상급 (10기물)', count: 10, goal: 8 }
+      BEGINNER: { label: '초급 (5기물)', count: 5, goal: 3, drawTurns: 30 },
+      INTERMEDIATE: { label: '중급 (8기물)', count: 8, goal: 5, drawTurns: 30 },
+      ADVANCED: { label: '상급 (10기물)', count: 10, goal: 8, drawTurns: 30 },
+      EXPERT: { label: '전문가 (12기물)', count: 12, goal: 9, drawTurns: 40 },
+      MASTER: { label: '마스터 (16기물)', count: 16, goal: 12, drawTurns: 50 }
     };
 
     const FLOOR_TYPES = {
@@ -2830,7 +2832,7 @@ padding: 1px !important;
     }
 
     function canRequestDraw(side) {
-      return state.phase === 'PLAY' && state.noScoreTurns >= 30 && !state.drawRequest &&
+      return state.phase === 'PLAY' && state.noScoreTurns >= MODES[state.modeKey].drawTurns && !state.drawRequest &&
         !state.pendingChoice && !state.actionMode && !state.hdConfig &&
         state.turnNumber >= (state.drawRetryTurn?.[side] || 0);
     }
@@ -2858,7 +2860,7 @@ padding: 1px !important;
       if (state.phase !== 'PLAY') return;
       state.phase = 'GAME_OVER';
       state.winner = 'DRAW';
-      state.winReason = '양측 점수 변동 없이 30턴 경과 → 무승부 성립';
+      state.winReason = `양측 점수 변동 없이 ${state.noScoreTurns}턴 경과 (기준 ${MODES[state.modeKey].drawTurns}턴) → 무승부 성립`;
       addLog(state.winReason);
       renderAll();
     }
@@ -3481,6 +3483,7 @@ padding: 1px !important;
       document.getElementById('ui-score').textContent = `WHITE ${state.score.WHITE} : ${state.score.BLACK} BLACK`;
       document.getElementById('ui-goal').textContent = `${state.goalScore}점`;
       document.getElementById('ui-no-score').textContent = state.noScoreTurns;
+      document.getElementById('ui-draw-limit').textContent = MODES[state.modeKey].drawTurns;
 
       document.getElementById('btn-end-turn').disabled = !canManualEndTurn();
       document.getElementById('btn-draw').disabled = !canRequestDraw(state.activeSide);

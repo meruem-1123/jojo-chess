@@ -1,0 +1,115 @@
+{
+  "stands": {
+    "btd": "cutins/stands/btd_stand.png",
+    "cd": "cutins/stands/cd_stand.png",
+    "cm": "cutins/stands/cm_stand.png",
+    "cr": "cutins/stands/cr_stand.png",
+    "ge": "cutins/stands/ge_stand.png",
+    "ger": "cutins/stands/ger_stand.png",
+    "kc": "cutins/stands/kc_stand.png",
+    "kq": "cutins/stands/kq_stand.png",
+    "mih": "cutins/stands/mih_stand.png",
+    "p": "cutins/stands/p_stand.png",
+    "sc": "cutins/stands/sc_stand.png",
+    "sf": "cutins/stands/sf_stand.png",
+    "sp": "cutins/stands/sp_stand.png",
+    "sptw": "cutins/stands/sptw_stand.png",
+    "st": "cutins/stands/st_stand.png",
+    "th": "cutins/stands/th_stand.png",
+    "tw": "cutins/stands/tw_stand.png",
+    "wr": "cutins/stands/wr_stand.png",
+    "ws": "cutins/stands/ws_stand.png",
+    "hw": "cutins/stands/wr_stand.png",
+    "kce": "cutins/stands/kc_stand.png",
+    "hcd": "cutins/stands/cd_stand.png",
+    "stu": "cutins/stands/st_stand.png"
+  },
+  "evolutions": {
+    "cd_to_hcd": [
+      "cutins/evolutions/cd_to_hcd.webp"
+    ],
+    "cm_to_mih": [
+      "cutins/evolutions/cm_to_mih_1.webp",
+      "cutins/evolutions/cm_to_mih_2_cut01.png",
+      "cutins/evolutions/cm_to_mih_2_cut02.png"
+    ],
+    "gb_to_cm": [
+      "cutins/evolutions/gb_to_cm.png"
+    ],
+    "ge_to_ger": [
+      "cutins/evolutions/ge_to_ger_1.png",
+      "cutins/evolutions/ge_to_ger_2_cut01.png",
+      "cutins/evolutions/ge_to_ger_2_cut02.png"
+    ],
+    "kq_to_btd": [
+      "cutins/evolutions/kq_to_btd_1.webp",
+      "cutins/evolutions/kq_to_btd_2.jpg"
+    ],
+    "sc_to_cr": [
+      "cutins/evolutions/sc_to_cr_1_cut01.png",
+      "cutins/evolutions/sc_to_cr_1_cut02.png",
+      "cutins/evolutions/sc_to_cr_1_cut03.png",
+      "cutins/evolutions/sc_to_cr_1_cut04.png",
+      "cutins/evolutions/sc_to_cr_2.png"
+    ],
+    "sp_to_sptw": [
+      "cutins/evolutions/sp_to_sptw.jpeg"
+    ],
+    "st_to_stu": [
+      "cutins/evolutions/st_to_stu.jpg"
+    ],
+    "wr_to_hw": [
+      "cutins/evolutions/wr_to_hw_1.jpeg",
+      "cutins/evolutions/wr_to_hw_2.jpeg"
+    ],
+    "ws_to_gb": [
+      "cutins/evolutions/ws_to_gb_1_cut01.png",
+      "cutins/evolutions/ws_to_gb_2.png"
+    ]
+  },
+  "abilities": {
+    "hd_lock": [
+      "cutins/abilities/hd_lock.png"
+    ],
+    "hw_oxygen": [
+      "cutins/abilities/hw_oxygen.webp"
+    ],
+    "kc_erase": [
+      "cutins/abilities/kc_erase_cut01.png",
+      "cutins/abilities/kc_erase_cut02.png"
+    ],
+    "kq_bomb_set": [
+      "cutins/abilities/kq_bomb_set_cut01.png",
+      "cutins/abilities/kq_bomb_set_cut02.png"
+    ],
+    "kq_bomb_trigger": [
+      "cutins/abilities/kq_bomb_trigger_cut01.png"
+    ],
+    "mih_newworld": [
+      "cutins/abilities/mih_newworld_cut01.png",
+      "cutins/abilities/mih_newworld_cut02.png",
+      "cutins/abilities/mih_newworld_cut03.png"
+    ],
+    "sf_zipper": [
+      "cutins/abilities/sf_zipper.png"
+    ],
+    "sptw_timestop": [
+      "cutins/abilities/sptw_timestop.jpeg"
+    ],
+    "th_erase": [
+      "cutins/abilities/th_erase.webp"
+    ],
+    "wr_oxygen": [
+      "cutins/abilities/wr_oxygen.webp"
+    ],
+    "ws_disk": [
+      "cutins/abilities/ws_disk.jpeg"
+    ]
+  },
+  "imageEffects": {
+    "cutins/evolutions/ge_to_ger_1.png": {
+      "effect": "gold-bottom-glow",
+      "mask": "bottom-fade"
+    }
+  }
+}
